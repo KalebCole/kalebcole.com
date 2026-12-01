@@ -1,7 +1,7 @@
 ---
 title: "Hello, world"
 date: 2026-05-26
-description: "First post on the new site. Why I rebuilt it."
+description: "I’m Kaleb Cole, a software engineer in Seattle. I rewrote this site to make writing the default. Less is, in fact, more."
 tags: ["meta", "writing"]
 ---
 
