@@ -92,9 +92,9 @@ export function escapeHtml(value) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
 
-function picture(asset, alt, size) {
-  const dimensions = size ? ` width="${size[0]}" height="${size[1]}"` : '';
-  return `<picture><source media="(prefers-color-scheme: dark)" srcset="assets/${asset}-dark.svg"><img alt="${escapeHtml(alt)}" src="assets/${asset}-light.svg"${dimensions}></picture>`;
+function picture(asset, alt, width) {
+  const widthAttribute = width ? ` width="${width}"` : '';
+  return `<picture><source media="(prefers-color-scheme: dark)" srcset="assets/${asset}-dark.svg"><img alt="${escapeHtml(alt)}" src="assets/${asset}-light.svg"${widthAttribute}></picture>`;
 }
 
 function link(href, html) {
@@ -106,7 +106,7 @@ function writingSection(posts, heading) {
   return [
     '<!-- WRITING_SECTION:START -->',
     ...(recent.length ? [
-      `### ${picture('h-writing', heading, [846, 80])}`,
+      `### ${picture('h-writing', heading, 846)}`,
       '',
       '<!-- WRITING:START -->',
       ...recent.map(({ title, date, href }) => {
@@ -123,7 +123,7 @@ function writingSection(posts, heading) {
 
 export function buildReadme({ copy, subtitle, links, topics, projects, posts }) {
   return [
-    link(PRODUCTION_ORIGIN, picture('banner', `${copy.greeting} ${copy.statement}`, [846, 320])),
+    link(PRODUCTION_ORIGIN, picture('banner', `${copy.greeting} ${copy.statement}`, 846)),
     '',
     subtitle,
     '',
@@ -134,14 +134,14 @@ export function buildReadme({ copy, subtitle, links, topics, projects, posts }) 
     ].join(' '),
     '',
     '<p>',
-    topics.map(({ asset, href, label }) => link(href, picture(asset, label))).join(` ${picture('topic-dot', '')} `),
+    topics.map(({ asset, href, label }) => link(href, picture(asset, label))).join(' '),
     '</p>',
     '',
-    `### ${picture('h-projects', copy.projectsHeading, [846, 80])}`,
+    `### ${picture('h-projects', copy.projectsHeading, 846)}`,
     '',
     ...projects.flatMap(({ name, url, readme }) => [
       '<p>',
-      link(url, picture(readme.asset, readme.imageAlt, [846, 453])),
+      link(url, picture(readme.asset, readme.imageAlt, 846)),
       `<br><b>${link(url, `${escapeHtml(name)} ↗`)}</b><br>`,
       readme.description,
       '</p>',

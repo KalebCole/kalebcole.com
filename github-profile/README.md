@@ -1,23 +1,23 @@
-<a href="https://kalebcole.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg"><img alt="Hi, I’m Kaleb. I make things, write down what I learn, and follow whatever has me curious right now." src="assets/banner-light.svg" width="846" height="320"></picture></a>
+<a href="https://kalebcole.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg"><img alt="Hi, I’m Kaleb. I make things, write down what I learn, and follow whatever has me curious right now." src="assets/banner-light.svg" width="846"></picture></a>
 
 I’m a software engineer at Microsoft, building what interests me.
 
 <a href="https://kalebcole.com/projects"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-projects-dark.svg"><img alt="See my projects" src="assets/btn-projects-light.svg"></picture></a> <a href="https://kalebcole.com/blog"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-writing-dark.svg"><img alt="Read my writing" src="assets/btn-writing-light.svg"></picture></a> <a href="https://www.linkedin.com/in/kaleb-cole"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/ic-linkedin-dark.svg"><img alt="Kaleb Cole on LinkedIn" src="assets/ic-linkedin-light.svg"></picture></a> <a href="https://github.com/KalebCole"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/ic-github-dark.svg"><img alt="Kaleb Cole on GitHub" src="assets/ic-github-light.svg"></picture></a> <a href="https://x.com/Kalebicole"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/ic-x-dark.svg"><img alt="Kaleb Cole on X" src="assets/ic-x-light.svg"></picture></a> <a href="mailto:kalebcole2021@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/ic-email-dark.svg"><img alt="Email Kaleb Cole" src="assets/ic-email-light.svg"></picture></a>
 
 <p>
-<a href="https://kalebcole.github.io/partiful-cli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/topic-agents-dark.svg"><img alt="Agents" src="assets/topic-agents-light.svg"></picture></a> <picture><source media="(prefers-color-scheme: dark)" srcset="assets/topic-dot-dark.svg"><img alt="" src="assets/topic-dot-light.svg"></picture> <a href="https://kalebcole.github.io/uprint-cli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/topic-developer-tools-dark.svg"><img alt="Developer tools" src="assets/topic-developer-tools-light.svg"></picture></a> <picture><source media="(prefers-color-scheme: dark)" srcset="assets/topic-dot-dark.svg"><img alt="" src="assets/topic-dot-light.svg"></picture> <a href="https://kalebcole.com/blog"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/topic-writing-dark.svg"><img alt="Writing" src="assets/topic-writing-light.svg"></picture></a>
+<a href="https://kalebcole.github.io/partiful-cli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/topic-agents-dark.svg"><img alt="Agents" src="assets/topic-agents-light.svg"></picture></a> <a href="https://kalebcole.github.io/uprint-cli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/topic-developer-tools-dark.svg"><img alt="Developer tools" src="assets/topic-developer-tools-light.svg"></picture></a> <a href="https://kalebcole.com/blog"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/topic-writing-dark.svg"><img alt="Writing" src="assets/topic-writing-light.svg"></picture></a>
 </p>
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="assets/h-projects-dark.svg"><img alt="Recent projects" src="assets/h-projects-light.svg" width="846" height="80"></picture>
+### <picture><source media="(prefers-color-scheme: dark)" srcset="assets/h-projects-dark.svg"><img alt="Recent projects" src="assets/h-projects-light.svg" width="846"></picture>
 
 <p>
-<a href="https://kalebcole.github.io/partiful-cli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-partiful-dark.svg"><img alt="The partiful-cli website." src="assets/proj-partiful-light.svg" width="846" height="453"></picture></a>
+<a href="https://kalebcole.github.io/partiful-cli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-partiful-dark.svg"><img alt="The partiful-cli website." src="assets/proj-partiful-light.svg" width="846"></picture></a>
 <br><b><a href="https://kalebcole.github.io/partiful-cli/">partiful-cli ↗</a></b><br>
 Create Partiful events and check RSVPs from the terminal.
 </p>
 
 <p>
-<a href="https://kalebcole.github.io/uprint-cli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-uprint-dark.svg"><img alt="The uprint-cli website." src="assets/proj-uprint-light.svg" width="846" height="453"></picture></a>
+<a href="https://kalebcole.github.io/uprint-cli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-uprint-dark.svg"><img alt="The uprint-cli website." src="assets/proj-uprint-light.svg" width="846"></picture></a>
 <br><b><a href="https://kalebcole.github.io/uprint-cli/">uprint-cli ↗</a></b><br>
 Print to Windows printers from PowerShell.
 </p>
@@ -25,7 +25,7 @@ Print to Windows printers from PowerShell.
 [All projects →](https://kalebcole.com/projects)
 
 <!-- WRITING_SECTION:START -->
-### <picture><source media="(prefers-color-scheme: dark)" srcset="assets/h-writing-dark.svg"><img alt="Recent writing" src="assets/h-writing-light.svg" width="846" height="80"></picture>
+### <picture><source media="(prefers-color-scheme: dark)" srcset="assets/h-writing-dark.svg"><img alt="Recent writing" src="assets/h-writing-light.svg" width="846"></picture>
 
 <!-- WRITING:START -->
 - `Oct 16, 2026` [Amazon, Muse, and the fight over the shopping front door](https://kalebcole.com/blog/amazon-muse-shopping-agents/)
