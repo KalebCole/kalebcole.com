@@ -46,6 +46,12 @@ The Projects page and homepage use the committed GitHub snapshot even when `GITH
 
 Recommend frontmatter keeps the original `image` URL. Pages serve small local WebP copies from `public/recommends/thumbs/`, listed in `src/data/recommend-thumbnails.json`. The `prebuild` hook runs `npm run recommend-thumbnails`, which downloads and converts only images that are new or changed and deletes unused copies, so every build (local and Vercel) has them. Commit the generated WebP files and JSON with the recommend: they are a cache that keeps builds offline and keeps thumbnails working if the source host drops the image. If a download fails, the build stops and names the recommend and URL. Use `npm run recommend-thumbnails -- --force` after changing thumbnail widths or encoder settings.
 
+## GitHub profile README
+
+`github-profile/` is the source for KalebCole/KalebCole. Run `npm run github-profile` (also run by `prebuild`) and commit the README and project screenshot SVGs it generates. Never edit KalebCole/KalebCole directly. If outlined text changes, re-render its static SVGs with a designer tool before merging.
+
+Sync requires the `PROFILE_README_TOKEN` repository secret in kalebcole.com: a fine-grained PAT scoped to KalebCole/KalebCole with Contents read and write.
+
 ## X post embeds in Writing
 
 Writing is plain Markdown, so an X post is a fenced block with the `x-post` language. Fields first, one blank line, then the post text exactly as it appears on X (blank lines make paragraphs):

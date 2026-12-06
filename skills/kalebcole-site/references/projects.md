@@ -4,7 +4,7 @@ Policy: `PRODUCT.md` (Content and Publishing Boundaries), `DESIGN.md` (Projects 
 
 ## Where things are
 
-- `src/components/PinnedRepos.astro`: renders one hand-written project first, then the snapshot repos. Curated copy and images live in its `repoOverrides`, with images in `public/projects/`.
+- `src/components/PinnedRepos.astro`: renders one hand-written project first, then the snapshot repos. Curated copy and image paths live in `repoOverrides` in `src/lib/projects.mjs`, with images in `public/projects/`.
 - `HOME_PROJECT_LIMIT` in `src/pages/index.astro`: the homepage cap. It counts the hand-written project, so the homepage shows that one plus `limit - 1` repos. The number is a design decision; change it only after `DESIGN.md` changes.
 
 ## Common tasks
