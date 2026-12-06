@@ -43,6 +43,12 @@ jobs:
           ssh-key: ${{ secrets.PROFILE_README_DEPLOY_KEY }}
           persist-credentials: true
 
+      - name: Check README captions for drift
+        if: steps.deploy-key.outputs.present == 'true'
+        run: node site/scripts/check-profile-captions.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Sync the profile README and assets
         if: steps.deploy-key.outputs.present == 'true'
         working-directory: profile

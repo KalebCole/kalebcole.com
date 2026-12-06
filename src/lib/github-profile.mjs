@@ -3,7 +3,7 @@ import { basename } from 'node:path';
 import { ELSEWHERE_LINKS } from './elsewhere.mjs';
 import { getPinnedRepos } from './github.mjs';
 import { HOME_COPY } from './home-copy.mjs';
-import { getDisplayedProjects, repoOverrides } from './projects.mjs';
+import { getDisplayedProjects, readmeSeriesProject, repoOverrides } from './projects.mjs';
 import { PRODUCTION_ORIGIN } from './site-origin.mjs';
 
 export const PROFILE_SUBTITLE = 'I’m a software engineer at Microsoft, building what interests me.';
@@ -56,19 +56,26 @@ export function parseBlogPost(file, source) {
 }
 
 export function selectReadmeProjects(projects) {
-  return projects.slice(0, 2).map((project) => {
-    if (!project.readme?.description || !project.readme.imageAlt || !project.readme.asset) {
+  const selected = [...projects.slice(0, 2), readmeSeriesProject];
+  for (const project of selected) {
+    const { description, imageAlt, asset, repo } = project.readme ?? {};
+    if (!description?.trim() || !imageAlt || !asset || !repo) {
       throw new Error(`Missing README copy for ${project.name}. Add a readme entry in src/lib/projects.mjs.`);
     }
-    return project;
-  });
+  }
+  return selected;
 }
 
-export async function loadProfileData() {
+export function loadReadmeProjects() {
   const { projects, status } = getDisplayedProjects({ snapshot: getPinnedRepos(SNAPSHOT) });
   if (status === 'missing' || status === 'invalid') {
     throw new Error(`The GitHub snapshot is ${status}. Check src/data/github.json before generating the profile.`);
   }
+  return selectReadmeProjects(projects);
+}
+
+export async function loadProfileData() {
+  const projects = loadReadmeProjects();
   const files = (await readdir(BLOG_DIRECTORY)).filter((file) => file.endsWith('.md')).sort();
   const posts = await Promise.all(files.map(async (file) =>
     parseBlogPost(file, await readFile(new URL(encodeURIComponent(file), BLOG_DIRECTORY), 'utf8'))));
@@ -83,7 +90,7 @@ export async function loadProfileData() {
     topics: TOPICS.map(({ label, href }) => ({
       asset: `topic-${label.toLowerCase().replaceAll(' ', '-')}`, label, href,
     })),
-    projects: selectReadmeProjects(projects),
+    projects,
     posts: posts.filter(Boolean),
   };
 }
