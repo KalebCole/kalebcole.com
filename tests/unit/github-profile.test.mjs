@@ -18,6 +18,27 @@ test('committed GitHub profile README and assets are up to date', () => {
   execFileSync(process.execPath, ['scripts/github-profile.mjs'], { cwd: root });
 });
 
+test('only the banner, headings, and project shots set a width, with no fixed image heights', async () => {
+  const readme = buildReadme(await loadProfileData());
+  const images = [...readme.matchAll(/<img\b[^>]*>/g)].map(([image]) => image);
+  assert.deepEqual(images.filter((image) => /\swidth=/.test(image)).map((image) => {
+    assert.match(image, /\swidth="846"/);
+    return image.match(/\ssrc="assets\/([^"]+)"/)?.[1];
+  }), [
+    'banner-light.svg',
+    'h-projects-light.svg',
+    'proj-partiful-light.svg',
+    'proj-uprint-light.svg',
+    'h-writing-light.svg',
+  ]);
+  assert.doesNotMatch(readme, /<img\b[^>]*\sheight\s*=/i);
+});
+
+test('topic separators are never standalone images', async () => {
+  const readme = buildReadme(await loadProfileData());
+  assert.doesNotMatch(readme, /topic-dot/);
+});
+
 test('no posts leaves only the writing section markers', async () => {
   const data = await loadProfileData();
   const readme = buildReadme({ ...data, posts: [] });

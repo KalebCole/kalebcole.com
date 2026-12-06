@@ -33,7 +33,6 @@ function staticAssetText({ copy, topics, links }) {
     'h-writing': copy.writingHeading,
     'btn-projects': copy.projectsButton,
     'btn-writing': copy.writingButton,
-    'topic-dot': '·',
     ...Object.fromEntries([...topics, ...links].map(({ asset, label }) => [asset, label])),
   };
   return {
