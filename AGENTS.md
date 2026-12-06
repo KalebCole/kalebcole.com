@@ -50,7 +50,7 @@ Recommend frontmatter keeps the original `image` URL. Pages serve small local We
 
 `github-profile/` is the source for KalebCole/KalebCole. Run `npm run github-profile` (also run by `prebuild`) and commit the README and project screenshot SVGs it generates. Never edit KalebCole/KalebCole directly. If outlined text changes, re-render its static SVGs with a designer tool before merging.
 
-Sync requires the `PROFILE_README_TOKEN` repository secret in kalebcole.com: a fine-grained PAT scoped to KalebCole/KalebCole with Contents read and write.
+The profile sync runs on pushes to `master` that change `github-profile/` or the sync workflow, and can run manually. It uses the `PROFILE_README_DEPLOY_KEY` Actions secret in kalebcole.com to check out and push to KalebCole/KalebCole over SSH. The key has write access to that repository. The workflow skips with a notice if the secret is missing and commits only when the README or assets change.
 
 ## X post embeds in Writing
 
