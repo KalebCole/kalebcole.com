@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { repoOverrides } from '../../../src/lib/projects.mjs';
 import { collect, dist, localAsset, matches, root, text } from './helpers.mjs';
 
 // Projects index and homepage project preview.
@@ -23,38 +24,37 @@ export const check = collect('projects', async ({ routes, homepage, projectsPage
   assert.doesNotMatch(homepageProjectSection, /Website \+ video/i, 'homepage must not show redundant project taxonomy');
   assert.doesNotMatch(homepageProjectSection, /Website \+ PowerShell/i, 'homepage must not show redundant project taxonomy');
   assert.doesNotMatch(pinnedReposSource, /class="repo-lang"/, 'project cards must not render language metadata');
-  assert.match(pinnedReposSource, /url: 'https:\/\/kalebcole\.github\.io\/uprint-cli\/'/i, 'uprint override must target its website');
-  assert.match(pinnedReposSource, /name: 'uprint-cli'/, 'uprint override must use the repository name');
-  assert.match(pinnedReposSource, /description: 'Agentic CLI for Microsoft Employees to print hassle-free at the Redmond campus'/, 'uprint override must match the GitHub About description');
-  assert.match(pinnedReposSource, /'KalebCole\/uprint-cli':\s*\{/, 'uprint must have a presentation override keyed by owner/repo');
-  assert.match(pinnedReposSource, /'KalebCole\/partiful-cli':\s*\{/, 'Partiful must have a presentation override keyed by owner/repo');
-  assert.match(
-    pinnedReposSource,
-    /url: 'https:\/\/kalebcole\.github\.io\/partiful-cli\/'/,
+  const uprint = repoOverrides['KalebCole/uprint-cli'];
+  const partiful = repoOverrides['KalebCole/partiful-cli'];
+  assert.ok(uprint && partiful, 'uprint and Partiful must have presentation overrides keyed by owner/repo');
+  assert.equal(uprint.url, 'https://kalebcole.github.io/uprint-cli/', 'uprint override must target its website');
+  assert.equal(uprint.name, 'uprint-cli', 'uprint override must use the repository name');
+  assert.equal(uprint.description, 'Agentic CLI for Microsoft Employees to print hassle-free at the Redmond campus', 'uprint override must match the GitHub About description');
+  assert.equal(
+    partiful.url,
+    'https://kalebcole.github.io/partiful-cli/',
     'Partiful override must target its published website',
   );
-  assert.match(
-    pinnedReposSource,
-    /description: 'Reverse-engineered Partiful’s API into an agentic CLI for managing events\. My favorite workflows match invitations against my calendar and help me find events around Seattle\.'/,
+  assert.equal(
+    partiful.description,
+    'Reverse-engineered Partiful’s API into an agentic CLI for managing events. My favorite workflows match invitations against my calendar and help me find events around Seattle.',
     'Partiful override must use the approved description',
   );
-  assert.match(
-    pinnedReposSource,
-    /image: '\/projects\/partiful-cli-website\.webp'/,
+  assert.equal(
+    partiful.image,
+    '/projects/partiful-cli-website.webp',
     'Partiful override must use the local website preview',
   );
-  assert.match(
-    pinnedReposSource,
-    /imageAlt: 'Partiful CLI homepage with the headline Your agent has the party covered'/,
+  assert.equal(
+    partiful.imageAlt,
+    'Partiful CLI homepage with the headline Your agent has the party covered',
     'Partiful override must use the approved image alt text',
   );
-  assert.match(
-    pinnedReposSource,
-    /imageWidth: 1200[\s\S]*?imageHeight: 630/,
+  assert.deepEqual(
+    [partiful.imageWidth, partiful.imageHeight],
+    [1200, 630],
     'Partiful preview must declare its generated dimensions',
   );
-  assert.match(pinnedReposSource, /const override = repoOverrides\[identity as keyof typeof repoOverrides\]/, 'repository overrides must apply on every project surface by owner/repo identity');
-  assert.doesNotMatch(pinnedReposSource, /variant === ['"]home['"]\s*\?\s*repoOverrides/, 'repository overrides must not be homepage-only');
   assert.match(projectsPage, /Build Your Personal Brand with Copilot/i, 'Projects index must include the published series title');
   assert.match(projectsPage, /<header\b[^>]*class="page-heading"[^>]*\bdata-motion-beat\b[^>]*>/i, 'Projects heading must be a publication motion beat');
   const projectsCards = matches(projectsPage, /<li\b[^>]*class="[^\"]*project-index-row[^\"]*"[^>]*>/gi);
@@ -67,6 +67,11 @@ export const check = collect('projects', async ({ routes, homepage, projectsPage
   assert.doesNotMatch(projectsPage, /Still curious\?|I keep more experiments, tools, and unfinished threads on GitHub\.|Find me on GitHub/i, 'Projects index must not render the removed GitHub onward prompt');
   assert.doesNotMatch(projectsPage, /\b(?:case study|case-study|metrics?|stars|forks|language)\b/i, 'Projects index must not add metrics, project-language metadata, or case-study framing');
   for (const [surface, html] of [['homepage', homepage], ['Projects index', projectsPage]]) {
+    if (/https:\/\/(?:kalebcole\.github\.io|github\.com\/KalebCole)\/partiful-cli/i.test(html)) {
+      assert.ok(html.includes(`href="${partiful.url}"`), `${surface} KalebCole/partiful-cli card must target its website`);
+      assert.ok(html.includes(`src="${partiful.image}"`), `${surface} KalebCole/partiful-cli card must use the website preview`);
+      assert.ok(html.includes(partiful.description), `${surface} KalebCole/partiful-cli card must use the approved description`);
+    }
     // Scope to KalebCole/uprint-cli presentation, not any repo named uprint-cli.
     if (/https:\/\/(?:kalebcole\.github\.io|github\.com\/KalebCole)\/uprint-cli/i.test(html)) {
       assert.match(html, /href="https:\/\/kalebcole\.github\.io\/uprint-cli\/"/i, `${surface} KalebCole/uprint-cli card must target its website`);

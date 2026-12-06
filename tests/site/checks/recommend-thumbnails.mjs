@@ -9,7 +9,7 @@ import { attribute, collect, localAsset, matches, root, text } from './helpers.m
 // Recommend thumbnails (#158): local WebP copies, manifest, and LCP loading.
 export const check = collect('recommend-thumbnails', async ({ routes, homepage, recommends, packageJson }) => {
   assert.equal(
-    packageJson.scripts.prebuild,
+    packageJson.scripts.prebuild.split(' && ').slice(0, 2).join(' && '),
     'npm run portrait && npm run recommend-thumbnails',
     'normal builds must regenerate every portrait derivative and any missing or stale recommend thumbnail',
   );

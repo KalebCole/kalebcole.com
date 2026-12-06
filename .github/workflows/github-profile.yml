@@ -1,0 +1,26 @@
+name: Sync GitHub profile README
+
+on:
+  push:
+    branches: [master]
+    paths: ['github-profile/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Send site-updated to KalebCole/KalebCole
+        env:
+          GH_TOKEN: ${{ secrets.PROFILE_README_TOKEN }}
+          SITE_SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::PROFILE_README_TOKEN is not set yet; skipping profile sync."
+            exit 0
+          fi
+          gh api --method POST repos/KalebCole/KalebCole/dispatches \
+            -f event_type=site-updated -f "client_payload[sha]=$SITE_SHA"

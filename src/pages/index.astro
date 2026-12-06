@@ -7,6 +7,7 @@ import Polaroid from '../components/Polaroid.astro';
 import RecommendCard from '../components/RecommendCard.astro';
 import WritingRow from '../components/WritingRow.astro';
 import { ELSEWHERE_LINKS } from '../lib/elsewhere.mjs';
+import { HOME_COPY, HOME_STATEMENT } from '../lib/home-copy.mjs';
 import { getPublishedRecommends } from '../lib/recommends';
 import { HOMEPAGE_SOCIAL_IMAGE } from '../lib/social-image.mjs';
 
@@ -28,14 +29,14 @@ const homepageDescription = 'I share what interests me here, along with things t
 >
   <main id="main-content" class="site-shell home-page">
     <section class="home-hero" aria-labelledby="home-title">
-      <h1 id="home-title" class="home-greeting" data-home-layout-hero>Hi, I’m Kaleb.</h1>
+      <h1 id="home-title" class="home-greeting" data-home-layout-hero>{HOME_COPY.greeting}</h1>
       <Polaroid />
-      <p class="home-statement" data-home-layout-hero>I make things, write down what I learn, and follow whatever has me <span class="home-accent">curious</span> right now.</p>
+      <p class="home-statement" data-home-layout-hero>{HOME_STATEMENT.before}<span class="home-accent">{HOME_STATEMENT.accent}</span>{HOME_STATEMENT.after}</p>
       <p class="home-subtitle" data-home-layout-hero>I’m a software engineer at Microsoft, building what interests me and designing how we work with agents.</p>
       <div class="home-actions" role="group" aria-label="Explore my work" data-home-layout-hero>
         <div class="home-primary-actions">
-          <a class="home-action home-action-primary" href="/projects">See my projects</a>
-          <a class="home-action" href="/blog">Read my writing</a>
+          <a class="home-action home-action-primary" href="/projects">{HOME_COPY.projectsButton}</a>
+          <a class="home-action" href="/blog">{HOME_COPY.writingButton}</a>
         </div>
         <div class="home-elsewhere">
           {ELSEWHERE_LINKS.map((link) => (
@@ -69,7 +70,7 @@ const homepageDescription = 'I share what interests me here, along with things t
 
     <section class="recent-projects" aria-labelledby="recent-projects-title">
       <div class="recent-heading" data-motion-beat>
-        <h2 id="recent-projects-title">Recent projects</h2>
+        <h2 id="recent-projects-title">{HOME_COPY.projectsHeading}</h2>
       </div>
       <PinnedRepos limit={HOME_PROJECT_LIMIT} variant="home" layoutMotion />
       <a class="all-projects-link" data-motion-beat href="/projects">All projects <span aria-hidden="true">→</span></a>
@@ -77,7 +78,7 @@ const homepageDescription = 'I share what interests me here, along with things t
 
     <section class="recent-writing" aria-labelledby="recent-title">
       <div class="recent-heading" data-motion-beat>
-        <h2 id="recent-title">Recent writing</h2>
+        <h2 id="recent-title">{HOME_COPY.writingHeading}</h2>
       </div>
       {pinnedPost && <PinnedWriting post={pinnedPost} motion layoutMotion headingLevel={3} />}
       <div class="writing-list">

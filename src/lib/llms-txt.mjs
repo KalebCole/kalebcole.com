@@ -1,4 +1,5 @@
 import { ELSEWHERE_LINKS } from './elsewhere.mjs';
+import { HOME_COPY } from './home-copy.mjs';
 import { PERSON_SCHEMA } from './person-schema.mjs';
 import { PRODUCTION_ORIGIN } from './site-origin.mjs';
 
@@ -41,13 +42,13 @@ export const LLMS_FULL_TXT_HREF = `${PRODUCTION_ORIGIN}/llms-full.txt`;
 export const LLMS_FULL_TXT_NOTE = `The complete public text of published pages and posts is in [llms-full.txt](${LLMS_FULL_TXT_HREF}).`;
 
 /**
- * Public page sentences copied verbatim from the published pages. Site checks
+ * Public page sentences shared with or copied from the published pages. Site checks
  * fail if these drift from the homepage, Writing, Projects, Recommends, or
  * privacy sources. Do not rewrite them here.
  */
 export const LLMS_FULL_PAGE_COPY = Object.freeze({
-  homeGreeting: 'Hi, I\u2019m Kaleb.',
-  homeStatement: 'I make things, write down what I learn, and follow whatever has me curious right now.',
+  homeGreeting: HOME_COPY.greeting,
+  homeStatement: HOME_COPY.statement,
   homeSubtitle: 'I\u2019m a software engineer at Microsoft, building what interests me and designing how we work with agents.',
   writingIntro: 'Notes, essays, and half-finished thoughts.',
   projectsIntro: 'Things I\u2019ve built, contributed to, or am currently working on.',

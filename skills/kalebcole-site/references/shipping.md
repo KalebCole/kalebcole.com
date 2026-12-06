@@ -21,6 +21,7 @@ Run the check command from `AGENTS.md` (Commands).
   ```
   Delete any new untracked file under `public/social/`; the card filename is a content hash, so a changed card appears as a new file.
 - A failure on a route you did not touch is still a failure. Report it rather than calling the run a pass.
+- For new Writing, regenerate and commit any changes in `github-profile/` (see `AGENTS.md`, GitHub profile README).
 
 ## 3. PR
 
