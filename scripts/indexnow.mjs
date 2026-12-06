@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { PRODUCTION_ORIGIN } from '../src/lib/site-origin.mjs';
 
 // Public ownership proof, not a credential.
 export const KEY = 'b149467ffdf96a32d383a2fe6d4ef012';
-export const ORIGIN = 'https://kalebcole.com';
+export const ORIGIN = PRODUCTION_ORIGIN;
 const ENDPOINT = 'https://api.indexnow.org/indexnow';
 
 export function validateUrl(value) {
