@@ -13,9 +13,11 @@ export const repoOverrides = {
     imageHeight: 630,
     imageAlt: 'Partiful CLI homepage with the headline Your agent has the party covered',
     readme: {
-      description: 'Create Partiful events and check RSVPs from the terminal.',
+      repo: 'KalebCole/partiful-cli',
+      description: 'Agentic CLI for creating Partiful events and checking RSVPs',
       imageAlt: 'The partiful-cli website.',
       asset: 'proj-partiful',
+      crop: { height: 576 },
     },
   },
   'KalebCole/uprint-cli': {
@@ -27,10 +29,23 @@ export const repoOverrides = {
     imageHeight: 630,
     imageAlt: 'uprint website homepage with its terminal printing workflow',
     readme: {
-      description: 'Print to Windows printers from PowerShell.',
+      repo: 'KalebCole/uprint-cli',
+      description: 'Agentic CLI for Microsoft employees to print hassle-free at the Redmond campus',
       imageAlt: 'The uprint-cli website.',
       asset: 'proj-uprint',
     },
+  },
+};
+
+export const readmeSeriesProject = {
+  name: 'student-learning-series',
+  url: 'https://aka.ms/student-learning-series-website',
+  readme: {
+    repo: 'microsoft/student-learning-series',
+    description: 'The set of artifacts used for the Microsoft Student Demo series.',
+    imageAlt: 'The student-learning-series website.',
+    asset: 'proj-series',
+    source: 'github-profile/sources/student-learning-series-share.jpg',
   },
 };
 

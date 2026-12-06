@@ -13,6 +13,9 @@ const THEMES = {
 const JPEG_PLACEHOLDER = '[JPEG]';
 const JPEG_PAYLOAD = /(?<=href="data:image\/jpeg;base64,)[A-Za-z0-9+/]+={0,2}(?=")/;
 const EM_DASH = String.fromCodePoint(0x2014);
+const SOURCE_WIDTH = 1200;
+const SOURCE_HEIGHT = 630;
+const IMAGE_WIDTH = 832;
 
 async function readText(path) {
   try {
@@ -64,25 +67,29 @@ function checkStaticAsset(file, svg, text) {
   }
 }
 
-function projectSvg(name, hash, { coral, stroke }) {
+function projectSvg(name, hash, imageHeight, crop, { coral, stroke }) {
   const text = escapeHtml(`${name} website`);
+  const svgHeight = imageHeight + 16;
+  const cropAttribute = crop ? ` data-crop-height="${crop.height}"` : '';
   return [
-    '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="846" height="453" viewBox="0 0 846 453" role="img" aria-labelledby="t d">',
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="846" height="${svgHeight}" viewBox="0 0 846 ${svgHeight}" role="img" aria-labelledby="t d">`,
     `<title id="t">${text}</title>`,
     `<desc id="d">${text}</desc>`,
-    `<rect x="12" y="14" width="832" height="437" fill="${coral}"/><image x="2" y="2" width="832" height="437" href="data:image/jpeg;base64,${JPEG_PLACEHOLDER}" preserveAspectRatio="xMidYMid slice" data-source-sha256="${hash}"/><rect x="1" y="1" width="834" height="439" fill="none" stroke="${stroke}" stroke-width="2"/>`,
+    `<rect x="12" y="14" width="${IMAGE_WIDTH}" height="${imageHeight}" fill="${coral}"/><image x="2" y="2" width="${IMAGE_WIDTH}" height="${imageHeight}" href="data:image/jpeg;base64,${JPEG_PLACEHOLDER}" preserveAspectRatio="xMidYMid slice" data-source-sha256="${hash}"${cropAttribute}/><rect x="1" y="1" width="834" height="${imageHeight + 2}" fill="none" stroke="${stroke}" stroke-width="2"/>`,
     '</svg>',
     '',
   ].join('\n');
 }
 
-async function projectJpeg(source) {
+async function projectJpeg(source, crop, imageHeight) {
   const { default: sharp } = await import('sharp');
-  const crop = await sharp(source).resize(1200, 630, { fit: 'cover', position: 'centre' })
-    .raw().toBuffer({ resolveWithObject: true });
-  const { width, height, channels } = crop.info;
-  const jpeg = await sharp(crop.data, { raw: { width, height, channels } })
-    .resize(1664, 874, { fit: 'fill' }).jpeg({ quality: 80, mozjpeg: false }).toBuffer();
+  const image = sharp(source);
+  const region = crop
+    ? image.extract({ left: 0, top: 0, width: SOURCE_WIDTH, height: crop.height })
+    : image.resize(SOURCE_WIDTH, SOURCE_HEIGHT, { fit: 'cover', position: 'centre' });
+  const { data, info: { width, height, channels } } = await region.raw().toBuffer({ resolveWithObject: true });
+  const jpeg = await sharp(data, { raw: { width, height, channels } })
+    .resize(IMAGE_WIDTH * 2, imageHeight * 2, { fit: 'fill' }).jpeg({ quality: 80, mozjpeg: false }).toBuffer();
   return jpeg.toString('base64');
 }
 
@@ -117,20 +124,25 @@ export async function syncProfile({ write = false, output = OUTPUT } = {}) {
     checkStaticAsset(file, svg, staticText[file.replace(/-(light|dark)\.svg$/, '')]);
   }
 
-  for (const { name, image, readme: { asset } } of data.projects) {
-    const source = await readFile(join(ROOT, 'public', image));
+  for (const { name, image, readme: { asset, crop, source: sourcePath } } of data.projects) {
+    const cropHeight = crop ? crop.height : SOURCE_HEIGHT;
+    if (!Number.isInteger(cropHeight) || cropHeight < 1 || cropHeight > SOURCE_HEIGHT) {
+      throw new Error(`Invalid README crop height for ${name}. Expected an integer from 1 to ${SOURCE_HEIGHT}.`);
+    }
+    const imageHeight = Math.round(IMAGE_WIDTH * cropHeight / SOURCE_WIDTH);
+    const source = await readFile(sourcePath ? join(ROOT, sourcePath) : join(ROOT, 'public', image));
     const hash = createHash('sha256').update(source).digest('hex');
     let jpeg;
     for (const [theme, palette] of Object.entries(THEMES)) {
       const file = `${asset}-${theme}.svg`;
       const path = join(assets, file);
-      const expected = projectSvg(name, hash, palette);
+      const expected = projectSvg(name, hash, imageHeight, crop, palette);
       checkPunctuation(expected, file);
       const svg = await readText(path);
       if (!write) checkPunctuation(svg, file);
       if (svg?.replace(JPEG_PAYLOAD, JPEG_PLACEHOLDER) === expected && JPEG_PAYLOAD.test(svg)) continue;
       if (!write) throw new Error(`${file} is missing or stale (source image hash or SVG markup).`);
-      jpeg ??= await projectJpeg(source);
+      jpeg ??= await projectJpeg(source, crop, imageHeight);
       await writeFile(path, expected.replace(JPEG_PLACEHOLDER, jpeg));
     }
   }

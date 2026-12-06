@@ -13,13 +13,19 @@ I’m a software engineer at Microsoft, building what interests me.
 <p>
 <a href="https://kalebcole.github.io/partiful-cli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-partiful-dark.svg"><img alt="The partiful-cli website." src="assets/proj-partiful-light.svg" width="846"></picture></a>
 <br><b><a href="https://kalebcole.github.io/partiful-cli/">partiful-cli ↗</a></b><br>
-Create Partiful events and check RSVPs from the terminal.
+Agentic CLI for creating Partiful events and checking RSVPs
 </p>
 
 <p>
 <a href="https://kalebcole.github.io/uprint-cli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-uprint-dark.svg"><img alt="The uprint-cli website." src="assets/proj-uprint-light.svg" width="846"></picture></a>
 <br><b><a href="https://kalebcole.github.io/uprint-cli/">uprint-cli ↗</a></b><br>
-Print to Windows printers from PowerShell.
+Agentic CLI for Microsoft employees to print hassle-free at the Redmond campus
+</p>
+
+<p>
+<a href="https://aka.ms/student-learning-series-website"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-series-dark.svg"><img alt="The student-learning-series website." src="assets/proj-series-light.svg" width="846"></picture></a>
+<br><b><a href="https://aka.ms/student-learning-series-website">student-learning-series ↗</a></b><br>
+The set of artifacts used for the Microsoft Student Demo series.
 </p>
 
 [All projects →](https://kalebcole.com/projects)
