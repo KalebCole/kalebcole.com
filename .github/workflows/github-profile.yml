@@ -3,24 +3,70 @@ name: Sync GitHub profile README
 on:
   push:
     branches: [master]
-    paths: ['github-profile/**']
+    paths:
+      - 'github-profile/**'
+      - '.github/workflows/github-profile.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  dispatch:
+  sync:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - name: Send site-updated to KalebCole/KalebCole
+      - name: Check for the profile deploy key
+        id: deploy-key
         env:
-          GH_TOKEN: ${{ secrets.PROFILE_README_TOKEN }}
-          SITE_SHA: ${{ github.sha }}
+          PROFILE_README_DEPLOY_KEY: ${{ secrets.PROFILE_README_DEPLOY_KEY }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::notice::PROFILE_README_TOKEN is not set yet; skipping profile sync."
+          if [ -z "$PROFILE_README_DEPLOY_KEY" ]; then
+            echo "::notice::PROFILE_README_DEPLOY_KEY is not set yet; skipping profile sync."
             exit 0
           fi
-          gh api --method POST repos/KalebCole/KalebCole/dispatches \
-            -f event_type=site-updated -f "client_payload[sha]=$SITE_SHA"
+          echo 'present=true' >> "$GITHUB_OUTPUT"
+
+      - name: Check out the site
+        if: steps.deploy-key.outputs.present == 'true'
+        uses: actions/checkout@v7
+        with:
+          path: site
+          persist-credentials: false
+
+      - name: Check out the profile repository
+        if: steps.deploy-key.outputs.present == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: KalebCole/KalebCole
+          path: profile
+          ssh-key: ${{ secrets.PROFILE_README_DEPLOY_KEY }}
+          persist-credentials: true
+
+      - name: Sync the profile README and assets
+        if: steps.deploy-key.outputs.present == 'true'
+        working-directory: profile
+        run: |
+          source=../site/github-profile
+          if [ ! -f "$source/README.md" ] || [ ! -s "$source/README.md" ]; then
+            echo '::error::github-profile/README.md is missing or empty.'
+            exit 1
+          fi
+          if [ ! -d "$source/assets" ]; then
+            echo '::error::github-profile/assets is missing.'
+            exit 1
+          fi
+
+          cp -- "$source/README.md" README.md
+          rm -rf -- assets
+          cp -a -- "$source/assets" assets
+          git add -A -- README.md assets
+          if git diff --cached --quiet; then
+            echo "Already in sync with ${GITHUB_SHA}."
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Sync from kalebcole.com ${GITHUB_SHA}"
+          git push
