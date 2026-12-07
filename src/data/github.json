@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "verifiedAt": "2026-11-05T18:27:53.371Z",
+  "verifiedAt": "2026-12-07T22:52:44.763Z",
   "pinnedRepositories": [
     {
       "name": "student-learning-series",
@@ -9,12 +9,12 @@
     },
     {
       "name": "partiful-cli",
-      "description": "Agentic CLI for creating Partiful events",
+      "description": "Agentic CLI for creating Partiful events and checking RSVPs",
       "url": "https://github.com/KalebCole/partiful-cli"
     },
     {
       "name": "uprint-cli",
-      "description": "Agentic CLI for Microsoft Employees to print hassle-free at the Redmond campus",
+      "description": "Agentic CLI for Microsoft employees to print hassle-free at the Redmond campus",
       "url": "https://github.com/KalebCole/uprint-cli"
     }
   ]
