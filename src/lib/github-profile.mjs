@@ -41,7 +41,6 @@ function scalar(frontmatter, key) {
 export function parseBlogPost(file, source) {
   try {
     const frontmatter = source.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/)?.[1];
-    if (frontmatter && /^true$/i.test(scalar(frontmatter, 'draft'))) return null;
     const title = frontmatter && scalar(frontmatter, 'title');
     const dateText = frontmatter && scalar(frontmatter, 'date');
     const date = new Date(dateText);
@@ -91,7 +90,7 @@ export async function loadProfileData() {
       asset: `topic-${label.toLowerCase().replaceAll(' ', '-')}`, label, href,
     })),
     projects,
-    posts: posts.filter(Boolean),
+    posts,
   };
 }
 

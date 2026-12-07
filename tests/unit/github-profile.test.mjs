@@ -112,9 +112,11 @@ test('recent writing shows the newest three posts by frontmatter date', async ()
   assert.doesNotMatch(readme, /Post 1/);
 });
 
-test('draft frontmatter excludes a post from the README', () => {
-  const post = parseBlogPost('draft.md', '---\ntitle: Draft\ndate: 2026-10-16\ndraft: true # unpublished\n---\n');
-  assert.equal(post, null);
+test('a post with the removed draft field still appears in the README', async () => {
+  const data = await loadProfileData();
+  const post = parseBlogPost('example.md', '---\ntitle: Example\ndate: 2026-10-16\ndraft: true\n---\n');
+  const readme = buildReadme({ ...data, posts: [post] });
+  assert.ok(readme.includes('[Example](https://kalebcole.com/blog/example/)'));
 });
 
 test('publication dates use the abbreviated month and UTC day', () => {
