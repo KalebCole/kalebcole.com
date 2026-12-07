@@ -1,4 +1,5 @@
 import { ELSEWHERE_LINKS } from './elsewhere.mjs';
+import { PRODUCTION_ORIGIN } from './site-origin.mjs';
 
 /**
  * JSON-LD Person entity for Kaleb Cole, rendered on the homepage so search
@@ -14,7 +15,7 @@ const profileUrls = ELSEWHERE_LINKS.map((link) => link.href).filter((href) =>
  * Stable node id for the site owner. The homepage Person carries it, and every
  * BlogPosting author repeats it so search engines join them into one entity.
  */
-export const PERSON_ID = 'https://kalebcole.com/#person';
+export const PERSON_ID = `${PRODUCTION_ORIGIN}/#person`;
 
 /**
  * Kaleb approved this wording verbatim on 2026-11-01 for /llms.txt. It is
@@ -29,8 +30,8 @@ export const PERSON_SCHEMA = {
   '@type': 'Person',
   '@id': PERSON_ID,
   name: 'Kaleb Cole',
-  url: 'https://kalebcole.com/',
-  image: 'https://kalebcole.com/me.jpg',
+  url: `${PRODUCTION_ORIGIN}/`,
+  image: `${PRODUCTION_ORIGIN}/me.jpg`,
   description: PERSON_DESCRIPTION,
   jobTitle: 'Software Engineer',
   worksFor: {
