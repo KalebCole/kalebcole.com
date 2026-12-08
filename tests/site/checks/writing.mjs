@@ -51,7 +51,9 @@ export const check = collect('writing', async ({ routes, publishedPostSlugs, hom
     const published = attribute(metaLine.match(/<time\b[^>]*>/i)[0], 'datetime');
     const longDate = new Date(published).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
     const ending = html.match(/<footer\b[^>]*class="article-ending"[^>]*>([\s\S]*?)<\/footer>/i)?.[1] ?? '';
-    assert.match(ending, new RegExp(`class="article-signoff"[^>]*>\\s*<p>[^<]*Kaleb</p>\\s*<time\\b[^>]*datetime="${published}"[^>]*>\\s*${longDate}\\s*</time>`), `${route} must end with the Kaleb sign-off and the publication date written out (${longDate})`);
+    const signoff = ending.match(/<div\b[^>]*class="article-signoff"[^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? '';
+    assert.doesNotMatch(signoff, /[\u2013\u2014]/u, `${route} sign-off must read "- Kaleb" with an ASCII hyphen-minus (U+002D); the sign-off block must not contain an en dash (U+2013) or em dash (U+2014)`);
+    assert.match(signoff, new RegExp(`^\\s*<p>- Kaleb</p>\\s*<time\\b[^>]*datetime="${published}"[^>]*>\\s*${longDate}\\s*</time>\\s*$`), `${route} must end with the exact sign-off "- Kaleb" and the publication date written out (${longDate})`);
     assert.match(ending, /<nav\b[^>]*>\s*<a\b[^>]*href="\/blog"[^>]*>← All writing<\/a>/i, `${route} must offer ← All writing after the sign-off`);
     // No table of contents, facts box, author bio, or side rail.
     assert.doesNotMatch(html, /class="[^"]*\b(?:toc|table-of-contents|facts-box|author-bio|side-rail)\b/i, `${route} must not add a table of contents, facts box, author bio, or side rail (DESIGN.md Writing article)`);
