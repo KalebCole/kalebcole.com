@@ -20,6 +20,7 @@ const recommends = defineCollection({
     // Must already be clean: see src/lib/recommend-url.mjs and scripts/clean-url.mjs.
     url: recommendUrl,
     date: z.date(),
+    updated: z.date().optional(),
     // read | watch | listen
     medium: z.enum(['read', 'watch', 'listen']).default('read'),
     author: z.string().optional(),

@@ -12,7 +12,7 @@
     "preview": "astro preview",
     "recommend-thumbnails": "node scripts/recommend-thumbnails.mjs",
     "github-profile": "node scripts/github-profile.mjs --write",
-    "test": "node tests/support/run-tests.mjs tests/unit 26",
+    "test": "node tests/support/run-tests.mjs tests/unit 28",
     "test:site": "npm run build && node tests/site/run.mjs && node tests/support/run-tests.mjs tests/site 1",
     "test:e2e": "npm run build && npm run test:e2e:run",
     "test:e2e:run": "node tests/support/run-tests.mjs tests/e2e 3",
@@ -20,6 +20,7 @@
     "indexnow": "node scripts/indexnow.mjs"
   },
   "dependencies": {
+    "@astrojs/markdown-remark": "^6.3.11",
     "@astrojs/rss": "^4.0.18",
     "@astrojs/sitemap": "^3.7.4",
     "@astrojs/vercel": "^8.0.0",
