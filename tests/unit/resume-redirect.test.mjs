@@ -17,8 +17,18 @@ test('vercel redirect maps /resume to /resume.pdf exactly once', () => {
 test('vercel headers keep ownership proof path', () => {
   const vercelConfig = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
   const headers = Array.isArray(vercelConfig.headers) ? vercelConfig.headers : [];
+  const ownershipEntries = headers.filter((entry) => entry?.source === '/b149467ffdf96a32d383a2fe6d4ef012.txt');
 
-  assert.ok(headers.some((entry) => entry?.source === '/b149467ffdf96a32d383a2fe6d4ef012.txt'));
+  assert.equal(ownershipEntries.length, 1);
+  assert.deepEqual(ownershipEntries[0], {
+    source: '/b149467ffdf96a32d383a2fe6d4ef012.txt',
+    headers: [
+      {
+        key: 'Content-Type',
+        value: 'text/plain; charset=utf-8',
+      },
+    ],
+  });
 });
 
 test('public resume PDF exists and starts with PDF signature', () => {
