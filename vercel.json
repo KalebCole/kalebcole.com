@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/resume",
+      "destination": "/resume.pdf",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/b149467ffdf96a32d383a2fe6d4ef012.txt",
