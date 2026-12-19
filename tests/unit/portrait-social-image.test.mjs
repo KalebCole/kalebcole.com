@@ -18,9 +18,8 @@ test('portrait module re-exports the master path and defines shared alternative 
 test('social image metadata references the generated public portrait asset', () => {
   assert.equal(typeof PORTRAIT_SOCIAL_IMAGE, 'string');
   assert.ok(PORTRAIT_SOCIAL_IMAGE.length > 0);
-  if (PORTRAIT_SOCIAL_IMAGE.startsWith('/')) {
-    assert.equal(existsSync(`${root}/public${PORTRAIT_SOCIAL_IMAGE}`), true);
-  }
+  assert.ok(PORTRAIT_SOCIAL_IMAGE.startsWith('/'));
+  assert.equal(existsSync(`${root}/public${PORTRAIT_SOCIAL_IMAGE}`), true);
   assert.equal(HOMEPAGE_SOCIAL_IMAGE.image, PORTRAIT_SOCIAL_IMAGE);
   assert.equal(HOMEPAGE_SOCIAL_IMAGE.imageWidth, 1200);
   assert.equal(HOMEPAGE_SOCIAL_IMAGE.imageHeight, 630);
