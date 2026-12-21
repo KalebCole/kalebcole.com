@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "verifiedAt": "2026-11-05T18:27:53.371Z",
+  "verifiedAt": "2026-12-21T18:58:13.351Z",
   "pinnedRepositories": [
     {
       "name": "student-learning-series",
@@ -9,13 +9,23 @@
     },
     {
       "name": "partiful-cli",
-      "description": "Agentic CLI for creating Partiful events",
+      "description": "Agentic CLI for creating Partiful events and checking RSVPs",
       "url": "https://github.com/KalebCole/partiful-cli"
     },
     {
       "name": "uprint-cli",
-      "description": "Agentic CLI for Microsoft Employees to print hassle-free at the Redmond campus",
+      "description": "Agentic CLI for Microsoft employees to print hassle-free at the Redmond campus",
       "url": "https://github.com/KalebCole/uprint-cli"
+    },
+    {
+      "name": "kaleb-marketplace",
+      "description": "Dotfiles for agents: a curated marketplace of plugins, skills, hooks, CLIs, MCPs, etc",
+      "url": "https://github.com/KalebCole/kaleb-marketplace"
+    },
+    {
+      "name": "kalebcole.com",
+      "description": null,
+      "url": "https://github.com/KalebCole/kalebcole.com"
     }
   ]
 }
