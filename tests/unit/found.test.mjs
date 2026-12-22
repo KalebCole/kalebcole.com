@@ -11,8 +11,9 @@ test('browser retries only explicitly flagged proxy responses and normalizes dir
   const fetcher = context.mock.method(globalThis, 'fetch', async () => Response.json({ results: [] }));
   assert.deepEqual(await lookupPlaces({ q: 'Seattle' }, signal), { results: [] });
   assert.equal(fetcher.mock.callCount(), 1);
-  fetcher.mock.mockImplementation(async url => url.startsWith('/api/places?') ? Response.json({ fallback: true }) : Response.json({ features: [{ properties: { name: 'Market', city: 'Seattle' } }] }));
-  assert.deepEqual(await lookupPlaces({ q: 'Pike Place' }, signal), { results: [{ name: 'Market', address: 'Seattle', kind: 'bldg' }] });
+  fetcher.mock.mockImplementation(async url => url.startsWith('/api/places?') ? Response.json({ fallback: true }) : Response.json({ features: url.includes('q=') && url.includes('lat=') ? [] : [{ geometry:{coordinates:[2,1]}, properties: { name: 'Market', city: 'Seattle' } }] }));
+  assert.deepEqual(await lookupPlaces({ q: 'Pike Place', lat:1.2, lon:2.3 }, signal), { results: [{ name: 'Market', address: 'Seattle', kind: 'pin', lat:1, lon:2 }] });
+  assert.match(fetcher.mock.calls.at(-2).arguments[0], /komoot.io\/api\?q=Pike\+Place&lat=1.2&lon=2.3/);
   assert.equal(fetcher.mock.calls.at(-1).arguments[0], 'https://photon.komoot.io/api?q=Pike+Place&lang=en&limit=5');
   assert.deepEqual(await lookupPlaces({ lat: '1', lon: '2' }, signal), { label: 'Market, Seattle' });
   assert.equal(fetcher.mock.calls.at(-1).arguments[0], 'https://photon.komoot.io/reverse?lat=1&lon=2&lang=en');
@@ -105,6 +106,20 @@ test('emails escape finder input and only use a standalone email for reply-to', 
   assert.match(email.html, /Note: &lt;desk&gt;/);
 });
 
+test('optional pins require a finite pair and generate escaped map links only when selected', () => {
+  const submit = coords => validate({ note:'desk', ...coords });
+  const absent = submit({}).clean;
+  assert.deepEqual([absent.lat, absent.lon], [null, null]);
+  assert.doesNotMatch(formatFoundEmail(items['01'], absent, 'now').text, /Coordinates|Maps|OpenStreetMap/);
+  for (const coords of [{lat:0}, {lon:0}, {lat:91,lon:0}, {lat:0,lon:-181}, {lat:'1',lon:2}, {lat:NaN,lon:2}]) assert.equal(submit(coords).ok, false);
+  const {clean} = submit({lat:0,lon:-12.123456});
+  assert.deepEqual([clean.lat,clean.lon], [0,-12.12346]);
+  const email = formatFoundEmail(items['01'],clean,'now');
+  for (const url of ['https://www.openstreetmap.org/?mlat=0&mlon=-12.12346#map=17/0/-12.12346','https://www.google.com/maps/search/?api=1&query=0,-12.12346']) {
+    assert.ok(email.text.includes(url)); assert.ok(email.html.includes(`href="${escapeHtml(url)}"`));
+  }
+});
+
 test('only exact origins, same-origin, previews and local development are accepted', () => {
   const request = 'https://custom.example/api/found';
   for (const origin of [null, 'https://kalebcole.com', 'https://www.kalebcole.com', 'https://preview.vercel.app', 'https://custom.example', 'http://localhost:3000', 'http://127.0.0.1:4321']) assert.ok(isAllowedOrigin(origin, request));
@@ -112,13 +127,15 @@ test('only exact origins, same-origin, previews and local development are accept
 });
 
 test('Photon results deduplicate, classify, cap and omit unusable records', () => {
-  const feature = properties => ({ properties });
+  const feature = (properties, coordinates = [2,1]) => ({ properties, geometry:{coordinates} });
   const cafe = feature({ name: 'Cafe', street: 'First', city: 'Town', osm_value: 'cafe' });
   const features = [null, cafe, cafe, feature({ name: 'Airport', osm_key: 'aeroway' }), ...Array.from({ length: 5 }, (_, index) => feature({ name: `Hall ${index}` }))];
   const results = normalizePhotonResults({ features });
   assert.equal(results.length, 5);
-  assert.deepEqual(results[0], { name: 'Cafe', address: 'First, Town', kind: 'cafe' });
-  assert.deepEqual(results.map(place => place.kind), ['cafe', 'plane', 'bldg', 'bldg', 'bldg']);
+  assert.deepEqual(results[0], { name: 'Cafe', address: 'First, Town', kind: 'cafe', lat:1, lon:2 });
+  assert.deepEqual(results.map(place => place.kind), ['cafe', 'plane', 'pin', 'pin', 'pin']);
+  assert.deepEqual(normalizePhotonResults({features:[feature({name:'invalid'}, [0,91]),feature({name:'invalid'}, [181,0]),feature({name:'invalid'}, [null,0])]}), []);
+  assert.deepEqual(normalizePhotonResults({features:[feature({name:'A',osm_key:'shop'}),feature({name:'B',osm_value:'park'}),feature({name:'C',osm_key:'building'})]}).map(place=>place.kind), ['shop','park','bldg']);
   assert.equal(normalizePhotonReverse({ features: [cafe] }), 'Cafe, First, Town');
   assert.equal(normalizePhotonReverse({ features: [feature({ street: 'First', city: 'Town' })] }), 'First, Town');
   assert.equal(normalizePhotonReverse({}), null);

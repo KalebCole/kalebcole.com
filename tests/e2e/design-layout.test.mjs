@@ -172,26 +172,53 @@ export function mediaFailures(measurement, { route, width, mode }) {
 
 test('finder can choose a spot, recover from delivery failure, and confirm a handoff', async () => {
   await withBrowser(async (cdp, origin) => {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width:390, height:844, deviceScaleFactor:2, mobile:true });
+    await cdp.send('Emulation.setEmulatedMedia', { features:[{ name:'prefers-reduced-motion', value:'reduce' }] });
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      window.tileUrls = [];
+      const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+      Object.defineProperty(HTMLImageElement.prototype, 'src', {...src, set(value) {
+        if (value.startsWith('https://tile.openstreetmap.org/')) {
+          tileUrls.push(value); value='data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+        }
+        src.set.call(this,value);
+      }});
       window.locationRequests = 0;
       navigator.geolocation.getCurrentPosition = success => {
         window.locationRequests++;
         success({ coords: {latitude: 1.23456, longitude: 2.34567} });
       };
       window.fetch = async (path, options) => {
-        if (path.includes('?q=')) return Response.json({results:[{name:'Cafe',address:'Town',kind:'cafe'}]});
-        if (path.includes('?lat=')) return Response.json({label:null});
+        if (path.includes('?q=')) { window.query = path; return Response.json({results:[{name:'Cafe',address:'Town',kind:'cafe',lat:12,lon:24}]}); }
+        if (path.includes('?lat=')) { window.reverseQuery = path; return Response.json({label:null}); }
         if (path !== '/api/found') throw Error('Unexpected request');
         window.submitted = JSON.parse(options.body);
         return Response.json({ok:!!window.accept}, {status:window.accept ? 200 : 502});
       };` });
     await open(cdp, origin, '/f/01/');
     assert.equal(await evaluate(cdp, 'window.locationRequests'), 0);
+    assert.deepEqual(await evaluate(cdp, '[tileUrls.length, locBtn.offsetHeight, pinCard.hidden]'), [0,44,true]);
     await evaluate(cdp, `document.querySelector('[aria-checked=true]').dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown'}));
       document.querySelector('#locBtn').click();`);
-    await eventually(async () => assert.equal(await evaluate(cdp, 'document.querySelector("#spot").value'), '1.235, 2.346'));
+    await eventually(async () => assert.deepEqual(await evaluate(cdp, '[spot.value, pinCard.hidden, tileUrls.length > 0]'), ['1.23456, 2.34567', false,true]));
+    assert.deepEqual(await evaluate(cdp, '[document.documentElement.scrollWidth-innerWidth,document.querySelector(".pin-frame").offsetHeight,getComputedStyle(pinView).touchAction, document.activeElement===spot]'), [0,156,'auto',false]);
+    await evaluate(cdp, `adjustPin.click(); pinZoom.firstElementChild.click(); pinView.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));`);
+    assert.ok(await evaluate(cdp, `spot.value !== '1.23456, 2.34567' && tileUrls.some(url=>url.includes('/18/')) && getComputedStyle(pinView).touchAction==='none'`));
+    await evaluate(cdp, `pinView.scrollIntoView({block:'center'}); new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
+    const [panX,panY,oldPin] = await evaluate(cdp, `const rect=pinView.getBoundingClientRect(); [rect.left+50,rect.top+50,pinCoords.textContent]`);
+    await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',x:panX,y:panY,button:'left',clickCount:1});
+    await cdp.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:panX+40,y:panY,buttons:1});
+    await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:panX+40,y:panY,button:'left',clickCount:1});
+    await eventually(async () => {
+      const [lat,lon,path] = await evaluate(cdp, `[...pinCoords.textContent.split(', '),reverseQuery]`);
+      assert.notEqual(`${lat}, ${lon}`,oldPin);
+      assert.equal(Number(new URL(path,origin).searchParams.get('lon')),Number(lon));
+    });
+    await evaluate(cdp, 'changePin.click()');
+    assert.deepEqual(await evaluate(cdp, '[spot.value,pinCard.hidden,document.activeElement===spot]'), ['',true,true]);
     await evaluate(cdp, `const spotField = document.querySelector('#spot'); spotField.value='caf'; spotField.dispatchEvent(new Event('input'))`);
     await eventually(async () => assert.equal(await evaluate(cdp, 'spotField.getAttribute("aria-expanded")'), 'true'));
+    assert.deepEqual(await evaluate(cdp, `[new URL(query,location.origin).searchParams.get('lat'),new URL(query,location.origin).searchParams.get('lon'),places.querySelector('strong').textContent,places.querySelector('small').textContent,places.firstElementChild.offsetHeight>=44]`), ['1.2','2.3','Cafe','Town',true]);
     await evaluate(cdp, `for (const key of ['ArrowDown','Enter']) spotField.dispatchEvent(new KeyboardEvent('keydown', {key}));
       document.querySelector('#contact').value='friend@example.org'; document.querySelector('#note').value='<desk>';
       document.querySelector('#finder').requestSubmit();`);
@@ -199,8 +226,32 @@ test('finder can choose a spot, recover from delivery failure, and confirm a han
     assert.equal(await evaluate(cdp, 'document.querySelector("#sent").hidden'), true);
     await evaluate(cdp, 'window.accept=true; document.querySelector("#finder").requestSubmit()');
     await eventually(async () => assert.equal(await evaluate(cdp, 'document.activeElement.textContent'), 'Sent, thank you!'));
-    assert.deepEqual(await evaluate(cdp, 'window.submitted'), { itemId:'01', mode:'nearby', spot:'Cafe, Town', contact:'friend@example.org', note:'<desk>', website:'' });
+    assert.deepEqual(await evaluate(cdp, 'window.submitted'), { itemId:'01', mode:'nearby', spot:'Cafe, Town', contact:'friend@example.org', note:'<desk>', website:'',lat:12,lon:24 });
     assert.equal(await evaluate(cdp, 'document.querySelector("#sent dd:last-child").textContent'), '<desk>');
+  });
+});
+
+test('manual spot entry survives failed lookups and mail modes never send hidden pins', async () => {
+  await withBrowser(async (cdp, origin) => {
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {source:`
+      navigator.geolocation.getCurrentPosition = (_,fail) => fail();
+      window.fetch = async (path,options) => {
+        if (path === '/api/found') window.payload = JSON.parse(options.body);
+        return Response.json(path === '/api/found' ? {ok:true} : {results:[]});
+      };`});
+    for (const id of ['01','02']) {
+      await open(cdp, origin, '/f/'+id+'/');
+      await evaluate(cdp, `locBtn.click();`);
+      assert.equal(await evaluate(cdp, 'locNote.textContent'), 'Location is off. Search or type a spot instead.');
+      await evaluate(cdp, `spot.value='Town'; spot.dispatchEvent(new Event('input'))`);
+      await eventually(async () => assert.equal(await evaluate(cdp,'searchStatus.textContent'),'No matches. Type it directly or paste a map link.'));
+      await evaluate(cdp,'clearSpot.click()');
+      assert.deepEqual(await evaluate(cdp,'[spot.value,searchStatus.textContent,document.activeElement===spot]'), ['', '',true]);
+      await evaluate(cdp,`document.querySelectorAll('[role=radio]')[2].click()`);
+      assert.deepEqual(await evaluate(cdp,'[spot.offsetHeight>0,spot.hasAttribute("aria-expanded"),locationTools.offsetHeight,clearSpot.offsetHeight]'), [id==='02',false,0,0]);
+      await evaluate(cdp, `if (spot.offsetHeight) spot.value='Town'; contact.value='friend@example.org'; finder.requestSubmit()`);
+      await eventually(async () => assert.deepEqual(await evaluate(cdp,`[payload.spot,'lat' in payload,'lon' in payload]`), [id==='02'?'Town':'',false,false]));
+    }
   });
 });
 

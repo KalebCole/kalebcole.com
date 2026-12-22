@@ -55,10 +55,24 @@ const icons = {
           <label for="spot" id="spotLabel">{defaultMode.spotLabel}</label>
           <div class="lookup"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d={icons.nearby}/></svg>
             <input id="spot" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="places" maxlength="250" autocomplete="off" placeholder={defaultMode.spotPh} />
+            <button type="button" id="clearSpot" aria-label="Clear location" hidden>×</button>
             <ul id="places" role="listbox" aria-label="Places" hidden></ul>
           </div>
-          <button type="button" id="locBtn">Use my current spot</button><small id="locNote" role="status"></small>
-          <small>Place lookup: Photon, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. You can also type a spot.</small>
+          <div id="locationTools">
+            <small id="searchStatus" role="status"></small>
+            <button type="button" id="locBtn" aria-describedby="locPrivacy"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>Use my current location</button>
+            <small id="locPrivacy">Used once to fill the spot. Nothing is tracked.</small><small id="locNote" role="status"></small>
+            <small>Place lookup: Photon, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. You can also type a spot.</small>
+            <div id="pinCard" hidden>
+              <div class="pin-frame">
+                <div id="pinView" role="group" aria-label="Location map" aria-describedby="pinHelp"><div class="tiles" aria-hidden="true"></div><svg class="marker" aria-hidden="true" viewBox="0 0 24 32" width="24" height="32"><path d="M12 31S1 17 1 12a11 11 0 0 1 22 0c0 5-11 19-11 19Z" fill="var(--coral)" stroke="var(--ink)" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="white"/></svg></div>
+                <a class="map-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+              </div>
+              <small>Your note will include this pin: <span id="pinCoords"></span>.</small>
+              <div class="pin-controls"><button type="button" id="adjustPin" aria-pressed="false">Adjust pin</button><button type="button" id="changePin">Change</button><span id="pinZoom" hidden><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">-</button></span></div>
+              <small id="pinHelp" hidden>Tap a spot, drag the map, or use the arrow keys to move the pin.</small>
+            </div>
+          </div>
           <label for="contact" id="contactLabel">{defaultMode.contactLabel}</label><small id="contactOpt">{defaultMode.contactOpt}</small>
           <input id="contact" maxlength="250" aria-describedby="contactOpt" placeholder={defaultMode.contactPh} />
           <label for="note">Note <small>(optional)</small></label><textarea id="note" rows="2" maxlength="1000" placeholder={defaultMode.notePh}></textarea>

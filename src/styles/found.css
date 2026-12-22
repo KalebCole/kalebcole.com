@@ -33,10 +33,20 @@ button,input,textarea { font:inherit; color:inherit; } button { cursor:pointer; 
 label { display:block; margin-top:12px; font-weight:700; }
 input,textarea { display:block; width:100%; padding:10px; margin-top:4px; background:white; border:1px solid #737b89; border-radius:8px; } textarea { resize:vertical; }
 ::placeholder { color:#666d7a; opacity:1; }
-.lookup { position:relative; } .lookup svg { position:absolute; top:12px; left:10px; pointer-events:none; } #spot { padding-left:36px; }
+.lookup { position:relative; } .lookup > svg { position:absolute; top:12px; left:10px; pointer-events:none; } #spot { padding-inline:36px 44px; }
+.lookup.plain > svg { display:none; } .lookup.plain #spot { padding-inline:10px; }
+#clearSpot { position:absolute; right:1px; top:1px; width:40px; height:calc(100% - 2px); background:white; border:0; border-radius:8px; font-size:22px; }
 #places { position:absolute; z-index:2; width:100%; margin:0; padding:4px; list-style:none; background:white; border:1px solid var(--ink); border-radius:8px; box-shadow:0 4px 12px #11131824; }
-#places li { cursor:pointer; padding:8px; } #places li[aria-selected=true] { background:var(--blue-soft); }
-#locBtn { background:transparent; color:var(--blue); border:0; padding:6px 0; text-decoration:underline; font-size:14px; }
+#places { max-height:220px; overflow-y:auto; } #places li { cursor:pointer; padding:8px; min-height:44px; display:flex; align-items:center; gap:9px; overflow-wrap:anywhere; } #places li[aria-selected=true] { background:var(--blue-soft); }
+#places svg { flex:none; color:var(--blue); } #places small,#locationTools small { display:block; }
+#locBtn,.pin-controls button { min-height:44px; min-width:44px; padding:6px 10px; background:white; border:1.5px solid var(--ink); border-radius:8px; font-weight:650; }
+#locBtn { margin:8px 0 4px; display:inline-flex; align-items:center; gap:7px; color:var(--blue); }
+.pin-frame { position:relative; margin:8px 0 4px; height:156px; overflow:hidden; border:1.5px solid var(--ink); border-radius:12px; background:var(--bg); }
+#pinView,.tiles { position:absolute; inset:0; touch-action:auto; } #pinView.adjusting { touch-action:none; cursor:grab; } #pinView:focus-visible { outline-offset:-4px; }
+.tiles,.marker { pointer-events:none; } .tiles img { position:absolute; width:256px; height:256px; max-width:none; } .marker { position:absolute; top:50%; left:50%; transform:translate(-50%,-100%); }
+.map-credit { position:absolute; right:0; bottom:0; background:white; padding:3px 6px; font-size:12px; } .map-credit:focus-visible { outline-offset:-3px; }
+.pin-controls { display:flex; gap:4px; flex-wrap:wrap; } .pin-controls [aria-pressed=true] { background:var(--blue-soft); }
+@media (max-width: 420px) { .card { box-shadow:5px 5px 0 var(--coral); } }
 .send { width:100%; margin:15px 0 4px; padding:12px; font-weight:bold; background:var(--blue); color:white; border:2px solid var(--ink); border-radius:10px; box-shadow:4px 4px 0 var(--ink); }
 .send { transition:transform .1s ease, box-shadow .1s ease; touch-action:manipulation; }
 .send:active { transform:translate(3px,3px); box-shadow:1px 1px 0 var(--ink); }

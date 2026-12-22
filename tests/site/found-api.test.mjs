@@ -124,13 +124,20 @@ test('built Photon proxy validates coordinates, caches searches only, and tolera
   const upstream = context.mock.method(globalThis, 'fetch', async url => {
     assert.equal(url.searchParams.get('lang'), 'en');
     assert.equal(url.pathname, url.searchParams.has('q') ? '/api' : '/reverse');
-    return Response.json({ features:[{ properties:{ name:'Cafe', city:'Town' } }] });
+    return Response.json({ features:url.searchParams.has('lat') && url.searchParams.has('q') ? [] : [{ geometry:{coordinates:[-122,47]}, properties:{ name:'Cafe', city:'Town' } }] });
   });
   for (const query of ['q=a', `q=${'a'.repeat(121)}`, 'lat=&lon=0', 'lat=90&lon=181', 'lat=-91&lon=0']) await get(query);
   assert.equal(upstream.mock.callCount(), 0);
   const search = await get('q=cafe');
   assert.equal(search.headers.get('cache-control'), 'public, max-age=300');
-  assert.deepEqual(await search.json(), { results:[{ name:'Cafe', address:'Town', kind:'bldg' }] });
+  const matches = { results:[{ name:'Cafe', address:'Town', kind:'pin', lat:47, lon:-122 }] };
+  assert.deepEqual(await search.json(), matches);
+  assert.deepEqual(await (await get('q=cafe&lat=47.6094&lon=-122.3414')).json(), matches);
+  const [biased, global] = upstream.mock.calls.slice(-2).map(call => call.arguments[0].searchParams);
+  assert.deepEqual([biased.get('lat'), biased.get('lon')], ['47.6','-122.3']);
+  assert.ok(!global.has('lat') && !global.has('lon'));
+  assert.deepEqual(await (await get('q=cafe&lat=91&lon=0')).json(), matches);
+  assert.ok(!upstream.mock.calls.at(-1).arguments[0].searchParams.has('lat'));
   const reverse = await get('lat=0&lon=0');
   assert.equal(reverse.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await reverse.json(), { label:'Cafe, Town' });

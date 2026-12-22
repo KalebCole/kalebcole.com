@@ -9,7 +9,8 @@ notifyOnScan(form.dataset.item);
 const spot = byId('spot'), contact = byId('contact'), note = byId('note');
 const radios = Array.from(form.querySelectorAll('[role=radio]'));
 const submit = form.querySelector('[type=submit]');
-const resetPlaces = setupPlaces(spot, byId('places'), byId('locBtn'), byId('locNote'));
+let selectedPin = null;
+const places = setupPlaces(spot, pin => { selectedPin = pin; });
 let mode = 'lost';
 
 function showError(message, fallback = false) {
@@ -30,7 +31,7 @@ function select(radio) {
   contact.type = mode === 'mail' && form.dataset.mailMode === 'battery' ? 'email' : 'text';
   contact.required = mode !== 'lost';
   note.placeholder = config.notePh;
-  resetPlaces();
+  places.setMode(mode === 'mail', form.dataset.mailMode === 'battery');
   showError('');
 }
 radios.forEach((radio, index) => {
@@ -49,11 +50,12 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   if (byId('fields').disabled) return;
   const data = { itemId: form.dataset.item, mode, spot: spot.value.trim(), contact: contact.value.trim(), note: note.value.trim(), website: form.elements.website.value };
+  if (selectedPin && mode !== 'mail') Object.assign(data, { lat:selectedPin.lat, lon:selectedPin.lon });
   if (mode === 'lost' && !data.spot && !data.note) {
     showError('Add a spot or a note so Kaleb knows where to look.');
     return spot.focus();
   }
-  resetPlaces();
+  places.cancel();
   showError('');
   byId('fields').disabled = true;
   submit.textContent = 'Sending...';
