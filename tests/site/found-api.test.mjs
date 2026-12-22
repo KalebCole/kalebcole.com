@@ -120,27 +120,52 @@ test('built sender rejects invalid submissions and reports only confirmed delive
 
 test('built Photon proxy validates coordinates, caches searches only, and tolerates outages', async context => {
   const { GET } = await endpoint('places');
-  const get = query => GET({ url:new URL(`https://kalebcole.com/api/places?${query}`) });
+  const get = (query, headers = {}) => {
+    const url = new URL(`https://kalebcole.com/api/places?${query}`);
+    return GET({ url, request:new Request(url, { headers }) });
+  };
+  const shared = 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400';
   const upstream = context.mock.method(globalThis, 'fetch', async url => {
     assert.equal(url.searchParams.get('lang'), 'en');
     assert.equal(url.pathname, url.searchParams.has('q') ? '/api' : '/reverse');
+    if (url.searchParams.has('q')) assert.equal(url.searchParams.get('limit'), '10');
     return Response.json({ features:url.searchParams.has('lat') && url.searchParams.has('q') ? [] : [{ geometry:{coordinates:[-122,47]}, properties:{ name:'Cafe', city:'Town' } }] });
   });
   for (const query of ['q=a', `q=${'a'.repeat(121)}`, 'lat=&lon=0', 'lat=90&lon=181', 'lat=-91&lon=0']) await get(query);
   assert.equal(upstream.mock.callCount(), 0);
   const search = await get('q=cafe');
-  assert.equal(search.headers.get('cache-control'), 'public, max-age=300');
+  assert.equal(search.headers.get('cache-control'), shared);
   const matches = { results:[{ name:'Cafe', address:'Town', kind:'pin', lat:47, lon:-122 }] };
   assert.deepEqual(await search.json(), matches);
-  assert.deepEqual(await (await get('q=cafe&lat=47.6094&lon=-122.3414')).json(), matches);
+  const vercel = { 'x-vercel-ip-latitude':'12.3456', 'x-vercel-ip-longitude':'-98.7654' };
+  const explicit = await get('q=cafe&lat=47.6094&lon=-122.3414', vercel);
+  assert.equal(explicit.headers.get('cache-control'), shared);
+  assert.deepEqual(await explicit.json(), matches);
   const [biased, global] = upstream.mock.calls.slice(-2).map(call => call.arguments[0].searchParams);
   assert.deepEqual([biased.get('lat'), biased.get('lon')], ['47.6','-122.3']);
   assert.ok(!global.has('lat') && !global.has('lon'));
+  for (const headers of [vercel, { 'cf-iplatitude':'12.3456', 'cf-iplongitude':'-98.7654' }]) {
+    const regional = await get('q=cafe', headers);
+    assert.deepEqual(await regional.json(), matches);
+    assert.equal(regional.headers.get('cache-control'), 'private, max-age=300');
+    const [local, retry] = upstream.mock.calls.slice(-2).map(call => call.arguments[0].searchParams);
+    assert.deepEqual([local.get('lat'), local.get('lon')], ['12.3','-98.8']);
+    assert.ok(!retry.has('lat') && !retry.has('lon'));
+  }
+  const invalidHeaders = await get('q=cafe', { ...vercel, 'x-vercel-ip-latitude':'91' });
+  assert.equal(invalidHeaders.headers.get('cache-control'), shared);
+  assert.ok(!upstream.mock.calls.at(-1).arguments[0].searchParams.has('lon'));
   assert.deepEqual(await (await get('q=cafe&lat=91&lon=0')).json(), matches);
   assert.ok(!upstream.mock.calls.at(-1).arguments[0].searchParams.has('lat'));
   const reverse = await get('lat=0&lon=0');
   assert.equal(reverse.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await reverse.json(), { label:'Cafe, Town' });
+  upstream.mock.mockImplementation(async () => Response.json({ features:Array.from({ length:12 }, (_, index) => ({
+    geometry:{ coordinates:[2,1] }, properties:{ name:`Market ${index}` },
+  })) }));
+  const localMatches = await get('q=market', vercel);
+  assert.equal(localMatches.headers.get('cache-control'), 'private, max-age=300');
+  assert.equal((await localMatches.json()).results.length, 10);
   const originalBase = process.env.PHOTON_BASE_URL;
   try {
     for (const [base, expected] of [[undefined, 'https://photon.komoot.io/api'], ['', 'https://photon.komoot.io/api'], ['https://example.org/photon', 'https://example.org/photon/api']]) {
@@ -159,7 +184,7 @@ test('built Photon proxy validates coordinates, caches searches only, and tolera
   upstream.mock.mockImplementation(async () => Response.json({ features:[] }));
   const noMatches = await get('q=cafe');
   assert.deepEqual(await noMatches.json(), { results:[] });
-  assert.equal(noMatches.headers.get('cache-control'), 'public, max-age=300');
+  assert.equal(noMatches.headers.get('cache-control'), shared);
   assert.equal(warn.mock.callCount(), 0);
 
   for (const [query, fetcher, expected, reason] of [

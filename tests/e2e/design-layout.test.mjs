@@ -231,6 +231,43 @@ test('finder can choose a spot, recover from delivery failure, and confirm a han
   });
 });
 
+test('place search warms on lookup focus, keeps prefix matches and reuses cached queries', async () => {
+  await withBrowser(async (cdp, origin) => {
+    await cdp.send('Emulation.setFocusEmulationEnabled', {enabled:true});
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setBlockedURLs', {urls:['https://tile.openstreetmap.org/*']});
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {source:`
+      window.queries = [];
+      window.fetch = path => new Promise(resolve => {
+        queries.push(path);
+        window.answer = names => resolve(Response.json({results:names.map(([name,address]) => ({name,address,lat:1,lon:2,kind:'pin'}))}));
+      });
+      window.warmState = () => [document.querySelectorAll('link[rel=preconnect][href^="https://tile.openstreetmap.org"]').length,
+        performance.getEntriesByType('resource').filter(entry => entry.name.startsWith('https://tile.openstreetmap.org/')).length];
+      window.typeQuery = value => { spot.value=value; spot.dispatchEvent(new Event('input')); };
+      window.optionsState = () => [places.hidden, places.getAttribute('aria-busy'), ...Array.from(places.querySelectorAll('strong'), row=>row.textContent)];`});
+    await open(cdp, origin, '/f/02/');
+    assert.deepEqual(await evaluate(cdp,'warmState()'), [0,0]);
+    await evaluate(cdp,`document.querySelectorAll('[role=radio]')[2].click(); spot.focus()`);
+    assert.deepEqual(await evaluate(cdp,'warmState()'), [0,0]);
+    await evaluate(cdp,`spot.blur(); document.querySelectorAll('[role=radio]')[0].click(); spot.focus()`);
+    assert.deepEqual(await evaluate(cdp,'warmState()'), [1,0]);
+    await evaluate(cdp,`locBtn.focus(); spot.focus(); typeQuery('sea')`);
+    assert.deepEqual(await evaluate(cdp,'warmState()'), [1,0]);
+    await eventually(async () => assert.equal(await evaluate(cdp,'queries.length'),1));
+    await evaluate(cdp,`answer([['Market','Seattle'],['Seaside','Oregon']])`);
+    await eventually(async () => assert.deepEqual(await evaluate(cdp,'optionsState()'), [false,null,'Market','Seaside']));
+    assert.deepEqual(await evaluate(cdp,`typeQuery('seatt'); optionsState()`), [false,'true','Market']);
+    await eventually(async () => assert.equal(await evaluate(cdp,'queries.length'),2));
+    assert.deepEqual(await evaluate(cdp,'optionsState()'), [false,'true','Market']);
+    await evaluate(cdp,`answer([['Seattle Center','Seattle']])`);
+    await eventually(async () => assert.deepEqual(await evaluate(cdp,'optionsState()'), [false,null,'Seattle Center']));
+    assert.deepEqual(await evaluate(cdp,`typeQuery(' SEA '); optionsState()`), [false,null,'Market','Seaside']);
+    await evaluate(cdp,'new Promise(resolve => setTimeout(resolve, 250))');
+    assert.equal(await evaluate(cdp,'queries.length'),2);
+  });
+});
+
 test('manual spot entry survives failed lookups and mail modes never send hidden pins', async () => {
   await withBrowser(async (cdp, origin) => {
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', {source:`

@@ -14,12 +14,12 @@ test('browser retries only explicitly flagged proxy responses and normalizes dir
   fetcher.mock.mockImplementation(async url => url.startsWith('/api/places?') ? Response.json({ fallback: true }) : Response.json({ features: url.includes('q=') && url.includes('lat=') ? [] : [{ geometry:{coordinates:[2,1]}, properties: { name: 'Market', city: 'Seattle' } }] }));
   assert.deepEqual(await lookupPlaces({ q: 'Pike Place', lat:1.2, lon:2.3 }, signal), { results: [{ name: 'Market', address: 'Seattle', kind: 'pin', lat:1, lon:2 }] });
   assert.match(fetcher.mock.calls.at(-2).arguments[0], /komoot.io\/api\?q=Pike\+Place&lat=1.2&lon=2.3/);
-  assert.equal(fetcher.mock.calls.at(-1).arguments[0], 'https://photon.komoot.io/api?q=Pike+Place&lang=en&limit=5');
+  assert.equal(fetcher.mock.calls.at(-1).arguments[0], 'https://photon.komoot.io/api?q=Pike+Place&limit=10&lang=en');
   assert.deepEqual(await lookupPlaces({ lat: '1', lon: '2' }, signal), { label: 'Market, Seattle' });
   assert.equal(fetcher.mock.calls.at(-1).arguments[0], 'https://photon.komoot.io/reverse?lat=1&lon=2&lang=en');
   fetcher.mock.mockImplementation(async () => new Response(null, { status: 502 }));
   const previous = fetcher.mock.callCount();
-  assert.deepEqual(await lookupPlaces({ q: 'Seattle' }, signal), { results: [] });
+  assert.deepEqual(await lookupPlaces({ q: 'Seattle' }, signal), { results: [], fallback: true });
   assert.equal(fetcher.mock.callCount(), previous + 1);
 });
 
@@ -129,9 +129,11 @@ test('only exact origins, same-origin, previews and local development are accept
 test('Photon results deduplicate, classify, cap and omit unusable records', () => {
   const feature = (properties, coordinates = [2,1]) => ({ properties, geometry:{coordinates} });
   const cafe = feature({ name: 'Cafe', street: 'First', city: 'Town', osm_value: 'cafe' });
-  const features = [null, cafe, cafe, feature({ name: 'Airport', osm_key: 'aeroway' }), ...Array.from({ length: 5 }, (_, index) => feature({ name: `Hall ${index}` }))];
+  const features = [null, cafe, cafe, feature({ name: 'Airport', osm_key: 'aeroway' }), ...Array.from({ length: 12 }, (_, index) => feature({ name: `Hall ${index}` }))];
   const results = normalizePhotonResults({ features });
   assert.equal(results.length, 5);
+  assert.equal(normalizePhotonResults({ features }, 10).length, 10);
+  assert.deepEqual(normalizePhotonResults({ features }, 0), []);
   assert.deepEqual(results[0], { name: 'Cafe', address: 'First, Town', kind: 'cafe', lat:1, lon:2 });
   assert.deepEqual(results.map(place => place.kind), ['cafe', 'plane', 'pin', 'pin', 'pin']);
   assert.deepEqual(normalizePhotonResults({features:[feature({name:'invalid'}, [0,91]),feature({name:'invalid'}, [181,0]),feature({name:'invalid'}, [null,0])]}), []);

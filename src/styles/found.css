@@ -39,6 +39,7 @@ input,textarea { display:block; width:100%; padding:10px; margin-top:4px; backgr
 #places { position:absolute; z-index:2; width:100%; margin:0; padding:4px; list-style:none; background:white; border:1px solid var(--ink); border-radius:8px; box-shadow:0 4px 12px #11131824; }
 #places { max-height:220px; overflow-y:auto; } #places li { cursor:pointer; padding:8px; min-height:44px; display:flex; align-items:center; gap:9px; overflow-wrap:anywhere; } #places li[aria-selected=true] { background:var(--blue-soft); }
 #places svg { flex:none; color:var(--blue); } #places small,#locationTools small { display:block; }
+#places[aria-busy=true] { color:var(--muted); background:var(--bg); }
 #locBtn,.pin-controls button { min-height:44px; min-width:44px; padding:6px 10px; background:white; border:1.5px solid var(--ink); border-radius:8px; font-weight:650; }
 #locBtn { margin:8px 0 4px; display:inline-flex; align-items:center; gap:7px; color:var(--blue); }
 .pin-frame { position:relative; margin:8px 0 4px; height:156px; overflow:hidden; border:1.5px solid var(--ink); border-radius:12px; background:var(--bg); }

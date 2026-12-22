@@ -2,27 +2,28 @@ import { coordinates, normalizePhotonResults, normalizePhotonReverse } from '../
 
 export async function lookupPlaces(params, signal) {
   const query = new URLSearchParams(params), search = query.has('q');
-  const empty = search ? { results: [] } : { label: null };
+  if (search) query.set('limit', '10');
+  const empty = search ? { results: [], fallback: true } : { label: null };
   const proxy = await fetch(`/api/places?${query}`, { signal });
   if (!proxy.ok) return empty;
   const data = await proxy.json();
   if (data.fallback !== true || signal.aborted) return data;
   query.set('lang', 'en');
-  if (search) query.set('limit', '5');
   async function direct() {
     const response = await fetch(`https://photon.komoot.io/${search ? 'api' : 'reverse'}?${query}`, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(4000)]), credentials: 'omit', referrerPolicy: 'no-referrer',
     });
     return response.ok ? response.json() : null;
   }
-  const raw = await direct();
+  let raw = await direct();
   if (!search) return { label: normalizePhotonReverse(raw) };
-  let results = normalizePhotonResults(raw);
+  let results = normalizePhotonResults(raw, 10);
   if (raw && !results.length && query.has('lat')) {
     query.delete('lat'); query.delete('lon');
-    results = normalizePhotonResults(await direct());
+    raw = await direct();
+    results = normalizePhotonResults(raw, 10);
   }
-  return { results };
+  return raw ? { results } : empty;
 }
 
 const paths = {
@@ -51,18 +52,46 @@ export function setupPlaces(spot, onSelection) {
   const list = byId('places'), locate = byId('locBtn'), status = byId('locNote'), searchStatus = byId('searchStatus'), clear = byId('clearSpot');
   let enabled = true, active = -1, timer, search, reverseTimer, reverse, revision = 0;
   let bias, label, selection, map, mapModule;
-  function close() {
-    clearTimeout(timer); search?.abort(); active = -1;
-    list.replaceChildren(); list.hidden = true; searchStatus.textContent = '';
-    if (enabled) spot.setAttribute('aria-expanded', 'false');
-    spot.removeAttribute('aria-activedescendant');
+  let warmed = false;
+  const cache = new Map();
+  function remember(key, entry) {
+    cache.delete(key); cache.set(key, entry);
+    if (cache.size > 60) cache.delete(cache.keys().next().value);
   }
-  function cancel() {
-    revision++; close(); clearTimeout(reverseTimer); reverse?.abort(); locate.disabled = false; status.textContent = '';
+  function render(results) {
+    active = -1; spot.removeAttribute('aria-activedescendant');
+    list.replaceChildren(...results.map((place, index) => {
+      const option = optionRow(place, index);
+      option.addEventListener('pointerdown', event => event.preventDefault());
+      option.addEventListener('click', () => pick(place, 'suggestion', [place.name, place.address].filter(Boolean).join(', ')));
+      return option;
+    }));
+    list.hidden = !results.length;
+    if (enabled) spot.setAttribute('aria-expanded', String(!list.hidden));
+  }
+  function finish(results) {
+    render(results); list.removeAttribute('aria-busy');
+    searchStatus.textContent = results.length ? `${results.length} suggestions.` : 'No matches. Type it directly or paste a map link.';
+  }
+  function stopSearch() { clearTimeout(timer); search?.abort(); }
+  function close() {
+    stopSearch(); render([]); list.removeAttribute('aria-busy'); searchStatus.textContent = '';
+  }
+  function cancel(keepOptions = false) {
+    revision++; if (keepOptions) stopSearch(); else close();
+    clearTimeout(reverseTimer); reverse?.abort(); locate.disabled = false; status.textContent = '';
   }
   function forget() { selection = label = null; onSelection(null); map?.hide(); }
   function fill(value) { label = spot.value = value.slice(0, spot.maxLength); clear.hidden = !enabled || !spot.value; }
   function clearLocation() { cancel(); forget(); spot.value = ''; clear.hidden = true; spot.focus(); }
+  function loadMap() { return mapModule ??= import('./found-map.mjs'); }
+  function warmMap() {
+    if (!enabled || warmed) return;
+    warmed = true;
+    const link = document.createElement('link');
+    link.rel = 'preconnect'; link.href = 'https://tile.openstreetmap.org'; document.head.append(link);
+    loadMap().catch(() => {});
+  }
   function pick(pin, source, value) {
     cancel(); fill(value);
     const selected = selection = { lat:pin.lat, lon:pin.lon, source };
@@ -70,8 +99,11 @@ export function setupPlaces(spot, onSelection) {
     byId('pinCoords').textContent = `${pin.lat.toFixed(5)}, ${pin.lon.toFixed(5)}`;
     if (source !== 'adjusted') {
       bias = coordinates(pin.lat, pin.lon, 1);
-      mapModule ??= import('./found-map.mjs').then(({ setupMap }) => map = setupMap(point => selectPoint(point, 'adjusted')));
-      mapModule.then(view => { if (selection === selected) view.show(pin); }).catch(() => {});
+      loadMap().then(({ setupMap }) => {
+        if (selection !== selected) return;
+        map ??= setupMap(point => selectPoint(point, 'adjusted'));
+        map.show(pin);
+      }).catch(() => {});
     }
   }
   function selectPoint(point, source) {
@@ -88,28 +120,33 @@ export function setupPlaces(spot, onSelection) {
     }, source === 'adjusted' ? 350 : 0);
   }
   spot.addEventListener('blur', close);
+  spot.addEventListener('focus', warmMap);
+  locate.addEventListener('focus', warmMap);
+  locate.addEventListener('pointerenter', warmMap);
   spot.addEventListener('input', () => {
-    cancel(); if (label !== spot.value) forget(); clear.hidden = !enabled || !spot.value;
-    const query = spot.value.trim();
-    if (!enabled || query.length < 2 || query.length > 120) return;
+    cancel(true); if (label !== spot.value) forget(); clear.hidden = !enabled || !spot.value;
+    const query = spot.value.trim().replace(/\s+/g, ' ').toLowerCase();
+    if (!enabled || query.length < 2 || query.length > 120) return close();
+    const scope = `${bias?.lat ?? ''}|${bias?.lon ?? ''}`, key = `${query}|${scope}`;
+    const hit = cache.get(key);
+    if (hit) { remember(key, hit); finish(hit.results); return; }
+    const prefix = [...cache.values()].reverse().find(entry => entry.scope === scope && query.startsWith(entry.query));
+    const matches = prefix?.results.filter(place => `${place.name} ${place.address}`.toLowerCase().includes(query));
+    if (matches?.length) render(matches);
+    searchStatus.textContent = 'Searching...'; list.setAttribute('aria-busy', 'true');
     const current = search = new AbortController();
     timer = setTimeout(async () => {
-      searchStatus.textContent = 'Searching...';
       let results = [];
       try {
         const data = await lookupPlaces({ q: query, ...bias }, AbortSignal.any([current.signal, AbortSignal.timeout(15000)]));
-        if (Array.isArray(data.results)) results = data.results;
+        if (Array.isArray(data.results)) {
+          results = data.results;
+          if (!current.signal.aborted && !data.fallback) remember(key, { query, scope, results });
+        }
       } catch {}
       if (current.signal.aborted) return;
-      searchStatus.textContent = results.length ? `${results.length} suggestions.` : 'No matches. Type it directly or paste a map link.';
-      results.forEach((place, index) => {
-        const option = optionRow(place, index);
-        option.addEventListener('pointerdown', event => event.preventDefault());
-        option.addEventListener('click', () => pick(place, 'suggestion', [place.name, place.address].filter(Boolean).join(', ')));
-        list.append(option);
-      });
-      list.hidden = !results.length; spot.setAttribute('aria-expanded', String(!list.hidden));
-    }, 220);
+      finish(results);
+    }, 110);
   });
   spot.addEventListener('keydown', event => {
     if (event.key === 'Escape') { close(); return; }

@@ -97,8 +97,9 @@ export function normalizePhotonReverse(raw) {
   return parts(place.name, place.street, place.district, place.city || place.county) || null;
 }
 
-export function normalizePhotonResults(raw) {
+export function normalizePhotonResults(raw, limit = 5) {
   const results = [], seen = new Set();
+  if (!Number.isInteger(limit) || limit < 1) return results;
   for (const feature of Array.isArray(raw?.features) ? raw.features : []) {
     const place = feature?.properties ?? {};
     const name = parts(place.name || place.street || place.city);
@@ -113,7 +114,7 @@ export function normalizePhotonResults(raw) {
       : place.osm_key === 'shop' ? 'shop' : ['aeroway', 'public_transport', 'railway'].includes(place.osm_key) || place.osm_value === 'bus_stop' ? 'plane'
       : place.osm_value === 'park' ? 'park' : place.osm_key === 'building' || place.type === 'house' ? 'bldg' : 'pin';
     results.push({ name, address: detail, kind, ...pin });
-    if (results.length === 5) break;
+    if (results.length === limit) break;
   }
   return results;
 }
