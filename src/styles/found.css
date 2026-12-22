@@ -6,12 +6,12 @@
 body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.4 Bricolage,system-ui,sans-serif; }
 .page { max-width:470px; margin:auto; padding:24px 20px max(24px,env(safe-area-inset-bottom)); }
 .topbar,.kpill,.pick,h2 { display:flex; align-items:center; gap:9px; }
-.topbar { justify-content:space-between; margin-bottom:18px; }
+.topbar { margin-bottom:18px; }
 a { color:var(--blue); } .kpill { padding:4px 11px 4px 5px; background:var(--blue-soft); border:1.5px solid var(--blue); border-radius:30px; text-decoration:none; font-weight:750; }
 .kmark,.wave,.step,.check { display:inline-grid; place-items:center; border-radius:50%; }
 .kmark { position:relative; width:27px; height:27px; background:white; color:var(--ink); font-weight:800; }
 .kmark::after { content:''; position:absolute; right:0; bottom:0; width:7px; height:7px; border-radius:50%; background:var(--coral); }
-.tag,small,footer { color:var(--muted); } .tag { font-size:14px; }
+small,footer { color:var(--muted); }
 .card { max-width:430px; background:var(--white); border:2px solid var(--ink); border-radius:18px; box-shadow:7px 7px 0 var(--coral); padding:22px 18px 18px; }
 .hero,footer,#sent { text-align:center; }
 .photo-wrap { position:relative; isolation:isolate; width:92px; height:92px; margin:0 auto 15px; }
