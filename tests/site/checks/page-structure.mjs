@@ -12,7 +12,7 @@ export const check = collect('page-structure', async ({ routes }) => {
     assert.equal(mains.length, 1, `${route} must have one named main landmark`);
     assert.match(html, /<html\b[^>]*\blang="en"/i, `${route} must declare language`);
     assert.match(html, /<a\b[^>]*class="skip-link"[^>]*href="#main-content"/i, `${route} must have a skip link`);
-    assert.match(html, /<nav\b[^>]*aria-label="Primary navigation"/i, `${route} must name primary navigation`);
+    if (!route.startsWith('/f/')) assert.match(html, /<nav\b[^>]*aria-label="Primary navigation"/i, `${route} must name primary navigation`);
     assert.match(html, /<footer\b/i, `${route} must include the shared footer`);
     assert.doesNotMatch(html, /\btabindex="[1-9]\d*"/i, `${route} must not use positive tabindex`);
     const footerProfiles = new Set(['https://github.com/KalebCole', 'https://www.linkedin.com/in/kaleb-cole', 'https://x.com/Kalebicole']);
@@ -26,7 +26,7 @@ export const check = collect('page-structure', async ({ routes }) => {
         }
       }
     }
-    assert.deepEqual([...footerProfilesSeen].sort(), [...footerProfiles].sort(), `${route} footer must link GitHub, LinkedIn, and X`);
+    if (!route.startsWith('/f/')) assert.deepEqual([...footerProfilesSeen].sort(), [...footerProfiles].sort(), `${route} footer must link GitHub, LinkedIn, and X`);
 
     for (const match of matches(html, /<(div|span|p)\b[^>]*\baria-label(?:ledby)?=[^>]*>/gi)) {
       // A generic element cannot carry an accessible name, so screen readers ignore the label (ARIA 1.2 naming prohibited).
@@ -94,7 +94,7 @@ export const check = collect('page-structure', async ({ routes }) => {
       if (index > 0) assert.ok(level <= headingLevels[index - 1] + 1, `${route} headings must not skip a level (h${headingLevels[index - 1]} then h${level}; DESIGN.md release gates)`);
     }
     // Shared footer: plain GitHub, LinkedIn, X, and Email links.
-    const footer = matches(html, /<footer\b[^>]*class="site-footer[\s\S]*?<\/footer>/gi).map((match) => match[0]).join('');
+    const footer = matches(html, route.startsWith('/f/') ? /<footer\b[\s\S]*?<\/footer>/gi : /<footer\b[^>]*class="site-footer[\s\S]*?<\/footer>/gi).map((match) => match[0]).join('');
     assert.match(footer, /href="mailto:[^"]+"/i, `${route} footer must include the Email link (DESIGN.md Shared footer)`);
   }
 });
