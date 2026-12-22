@@ -1,3 +1,24 @@
+import { normalizePhotonResults, normalizePhotonReverse } from '../lib/found.mjs';
+
+export async function lookupPlaces(params, signal) {
+  const query = new URLSearchParams(params);
+  const search = query.has('q');
+  const empty = search ? { results: [] } : { label: null };
+  const proxy = await fetch(`/api/places?${query}`, { signal });
+  if (!proxy.ok) return empty;
+  const data = await proxy.json();
+  if (data.fallback !== true || signal.aborted) return data;
+
+  query.set('lang', 'en');
+  if (search) query.set('limit', '5');
+  const direct = await fetch(`https://photon.komoot.io/${search ? 'api' : 'reverse'}?${query}`, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(4000)]), credentials: 'omit', referrerPolicy: 'no-referrer',
+  });
+  if (!direct.ok) return empty;
+  const raw = await direct.json();
+  return search ? { results: normalizePhotonResults(raw) } : { label: normalizePhotonReverse(raw) };
+}
+
 export function setupPlaces(spot, list, locate, status) {
   let timer, controller, active = -1, revision = 0;
   function close() {
@@ -24,9 +45,7 @@ export function setupPlaces(spot, list, locate, status) {
     controller = current;
     timer = setTimeout(async () => {
       try {
-        const response = await fetch(`/api/places?${new URLSearchParams({ q: query })}`, { signal: current.signal });
-        if (!response.ok) return;
-        const { results } = await response.json();
+        const { results } = await lookupPlaces({ q: query }, current.signal);
         if (current.signal.aborted) return;
         for (const { name, address } of results) {
           const option = document.createElement('li');
@@ -74,8 +93,7 @@ export function setupPlaces(spot, list, locate, status) {
       const lat = coords.latitude.toFixed(3), lon = coords.longitude.toFixed(3);
       let label;
       try {
-        const response = await fetch(`/api/places?${new URLSearchParams({ lat, lon })}`, { signal: AbortSignal.timeout(6000) });
-        if (response.ok) ({ label } = await response.json());
+        ({ label } = await lookupPlaces({ lat, lon }, AbortSignal.timeout(10000)));
       } catch { label = null; }
       if (stamp === revision) spot.value = (label || `${lat}, ${lon}`).slice(0, spot.maxLength);
       done('Filled in, edit it if you like.');

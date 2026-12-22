@@ -1,9 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { lookupPlaces } from '../../src/scripts/found-places.mjs';
 import items from '../../src/data/found-items.json' with { type: 'json' };
 import { MODES, escapeHtml, formatFoundEmail, isAllowedOrigin, normalizePhotonResults, normalizePhotonReverse, validateFoundSubmission } from '../../src/lib/found.mjs';
 
 const validate = (extra) => validateFoundSubmission({ itemId: '01', mode: 'lost', ...extra }, items);
+test('browser retries only explicitly flagged proxy responses and normalizes direct Photon lookups', async context => {
+  const signal = new AbortController().signal;
+  const fetcher = context.mock.method(globalThis, 'fetch', async () => Response.json({ results: [] }));
+  assert.deepEqual(await lookupPlaces({ q: 'Seattle' }, signal), { results: [] });
+  assert.equal(fetcher.mock.callCount(), 1);
+  fetcher.mock.mockImplementation(async url => url.startsWith('/api/places?') ? Response.json({ fallback: true }) : Response.json({ features: [{ properties: { name: 'Market', city: 'Seattle' } }] }));
+  assert.deepEqual(await lookupPlaces({ q: 'Pike Place' }, signal), { results: [{ name: 'Market', address: 'Seattle', kind: 'bldg' }] });
+  assert.equal(fetcher.mock.calls.at(-1).arguments[0], 'https://photon.komoot.io/api?q=Pike+Place&lang=en&limit=5');
+  assert.deepEqual(await lookupPlaces({ lat: '1', lon: '2' }, signal), { label: 'Market, Seattle' });
+  assert.equal(fetcher.mock.calls.at(-1).arguments[0], 'https://photon.komoot.io/reverse?lat=1&lon=2&lang=en');
+  fetcher.mock.mockImplementation(async () => new Response(null, { status: 502 }));
+  const previous = fetcher.mock.callCount();
+  assert.deepEqual(await lookupPlaces({ q: 'Seattle' }, signal), { results: [] });
+  assert.equal(fetcher.mock.callCount(), previous + 1);
+});
+
 test('active item registry matches numbered tags and published copy', () => {
   assert.deepEqual(items['01'], { id: '01', name: 'Anker Laptop Power Bank 25,000mAh', shortName: 'power bank', active: true });
   for (const [id, item] of Object.entries(items)) {

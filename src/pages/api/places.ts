@@ -5,8 +5,12 @@ export const prerender = false;
 
 export const GET: APIRoute = async ({ url }) => {
   const search = url.searchParams.has('q');
-  const reply = (data: object) => Response.json(data, { headers: { 'Cache-Control': search ? 'public, max-age=300' : 'no-store' } });
+  const reply = (data: object, cacheable = search) => Response.json(data, { headers: { 'Cache-Control': cacheable ? 'public, max-age=300' : 'no-store' } });
   const empty = search ? { results: [] } : { label: null };
+  const failed = (reason: number | string) => {
+    console.warn('places lookup failed', reason);
+    return reply({ ...empty, fallback: true }, false);
+  };
   const params = new URLSearchParams({ lang: 'en' });
   if (search) {
     const query = url.searchParams.get('q')!.trim();
@@ -21,16 +25,14 @@ export const GET: APIRoute = async ({ url }) => {
     }
   }
   try {
-    const base = process.env.PHOTON_BASE_URL || import.meta.env.PHOTON_BASE_URL || 'https://photon.komoot.io';
+    const base = process.env.PHOTON_BASE_URL?.trim() || 'https://photon.komoot.io';
     const upstream = new URL(search ? 'api' : 'reverse', base.replace(/\/?$/, '/'));
     upstream.search = params.toString();
     const response = await fetch(upstream, { signal: AbortSignal.timeout(4000), headers: {
       'User-Agent': 'kalebcole.com-found/1.0 (https://kalebcole.com; found@kalebcole.com)', 'Accept-Language': 'en',
     } });
-    if (response.ok) {
-      const raw = await response.json();
-      return reply(search ? { results: normalizePhotonResults(raw) } : { label: normalizePhotonReverse(raw) });
-    }
-  } catch { return reply(empty); }
-  return reply(empty);
+    if (!response.ok) return failed(response.status);
+    const raw = await response.json();
+    return reply(search ? { results: normalizePhotonResults(raw) } : { label: normalizePhotonReverse(raw) });
+  } catch (error) { return failed(error instanceof Error ? error.name : 'Error'); }
 };

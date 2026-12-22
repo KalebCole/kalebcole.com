@@ -70,7 +70,36 @@ test('built Photon proxy validates coordinates, caches searches only, and tolera
   const reverse = await get('lat=0&lon=0');
   assert.equal(reverse.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await reverse.json(), { label:'Cafe, Town' });
-  upstream.mock.mockImplementation(async () => { throw Error('timed out'); });
-  assert.deepEqual(await (await get('q=cafe')).json(), { results:[] });
-  assert.deepEqual(await (await get('lat=0&lon=0')).json(), { label:null });
+  const originalBase = process.env.PHOTON_BASE_URL;
+  try {
+    for (const [base, expected] of [[undefined, 'https://photon.komoot.io/api'], ['', 'https://photon.komoot.io/api'], ['https://example.org/photon', 'https://example.org/photon/api']]) {
+      if (base === undefined) delete process.env.PHOTON_BASE_URL;
+      else process.env.PHOTON_BASE_URL = base;
+      upstream.mock.mockImplementation(async () => Response.json({ features:[] }));
+      await get('q=cafe');
+      const [url] = upstream.mock.calls.at(-1).arguments;
+      assert.equal(url.origin + url.pathname, expected);
+    }
+  } finally {
+    if (originalBase === undefined) delete process.env.PHOTON_BASE_URL;
+    else process.env.PHOTON_BASE_URL = originalBase;
+  }
+  const warn = context.mock.method(console, 'warn', () => {});
+  upstream.mock.mockImplementation(async () => Response.json({ features:[] }));
+  const noMatches = await get('q=cafe');
+  assert.deepEqual(await noMatches.json(), { results:[] });
+  assert.equal(noMatches.headers.get('cache-control'), 'public, max-age=300');
+  assert.equal(warn.mock.callCount(), 0);
+
+  for (const [query, fetcher, expected, reason] of [
+    ['q=cafe', async () => new Response(null, { status:429 }), { results:[] }, 429],
+    ['lat=0&lon=0', async () => { throw new DOMException('private upstream details', 'TimeoutError'); }, { label:null }, 'TimeoutError'],
+  ]) {
+    upstream.mock.mockImplementation(fetcher);
+    const failure = await get(query);
+    assert.equal(failure.status, 200);
+    assert.equal(failure.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await failure.json(), { ...expected, fallback:true });
+    assert.deepEqual(warn.mock.calls.at(-1).arguments, ['places lookup failed', reason]);
+  }
 });
