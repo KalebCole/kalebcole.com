@@ -1,7 +1,6 @@
 import { returnModes } from '../lib/found.mjs';
 import { notifyOnScan } from './found-scan.mjs';
 import { setupPlaces } from './found-places.mjs';
-import { setupMotionDebug } from './found-motion-debug.mjs';
 
 const byId = id => document.getElementById(id);
 const form = byId('finder'), sent = byId('sent'), error = byId('formError');
@@ -84,14 +83,12 @@ form.addEventListener('submit', async event => {
 form.hidden = false;
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const debug = new URLSearchParams(location.search).get('debug') === '1' ? setupMotionDebug(motion, burst) : null;
 let stopBurst;
-function burst(scale = 1, { force = false } = {}) {
+function burst(scale = 1) {
   stopBurst?.();
-  if (!force && motion.matches) return debug?.burst('skipped: reduced motion');
+  if (motion.matches) return;
   const canvas = byId('confetti'), ctx = canvas.getContext('2d');
-  if (!ctx) return debug?.burst('skipped: no 2D context');
-  if (force) canvas.style.display = 'block';
+  if (!ctx) return;
   function resize() {
     const dpr = window.devicePixelRatio || 1;
     canvas.width = innerWidth * dpr;
@@ -99,13 +96,10 @@ function burst(scale = 1, { force = false } = {}) {
     canvas.style.width = innerWidth + 'px';
     canvas.style.height = innerHeight + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    debug?.refresh();
   }
   resize();
   window.addEventListener('resize', resize);
-  const source = sent.hidden ? '.photo-wrap' : '.check';
-  const origin = document.querySelector(source).getBoundingClientRect();
-  debug?.burst(`${source} center (${Math.round(origin.left + origin.width / 2)}, ${Math.round(origin.top + origin.height / 2)}); ${canvas.width} x ${canvas.height}, scale ${scale}`);
+  const origin = document.querySelector(sent.hidden ? '.photo-wrap' : '.check').getBoundingClientRect();
   const colors = ['#eb4b44', '#2d5be3', '#f6c343'];
   const flecks = Array.from({ length: 34 }, (_, index) => {
     const angle = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.5;
@@ -121,12 +115,10 @@ function burst(scale = 1, { force = false } = {}) {
     cancelAnimationFrame(frame);
     window.removeEventListener('resize', resize);
     ctx.clearRect(0, 0, innerWidth, innerHeight);
-    if (force) canvas.style.removeProperty('display');
-    debug?.refresh();
     stopBurst = undefined;
   };
   function draw() {
-    if ((!force && motion.matches) || flecks.every(fleck => fleck.life >= fleck.ttl)) return stopBurst();
+    if (motion.matches || flecks.every(fleck => fleck.life >= fleck.ttl)) return stopBurst();
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     for (const fleck of flecks) {
       if (fleck.life >= fleck.ttl) continue;
@@ -154,20 +146,14 @@ function burst(scale = 1, { force = false } = {}) {
 }
 function scheduleEntrance() {
   if (document.visibilityState !== 'visible') {
-    debug?.entrance('waiting for visibility');
     document.addEventListener('visibilitychange', scheduleEntrance, { once: true });
     return;
   }
-  if (motion.matches || !sent.hidden) return debug?.entrance(motion.matches ? 'skipped: reduced motion' : 'skipped: form sent');
-  debug?.entrance('waiting 180ms');
-  setTimeout(() => {
-    debug?.entrance('waiting for animation frame');
-    requestAnimationFrame(() => {
-      if (document.visibilityState !== 'visible') return scheduleEntrance();
-      debug?.entrance(sent.hidden ? 'called burst' : 'skipped: form sent');
-      if (sent.hidden) burst(1);
-    });
-  }, 180);
+  if (motion.matches || !sent.hidden) return;
+  setTimeout(() => requestAnimationFrame(() => {
+    if (document.visibilityState !== 'visible') scheduleEntrance();
+    else if (sent.hidden) burst(1);
+  }), 180);
 }
 if (document.readyState === 'complete') scheduleEntrance();
 else window.addEventListener('load', scheduleEntrance, { once: true });

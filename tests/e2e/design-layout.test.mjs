@@ -215,7 +215,6 @@ test('mobile found page animates and paints retina confetti only with motion ena
       const url = origin + '/f/01/?motion=' + preference;
       await cdp.send('Page.navigate', { url });
       await eventually(async () => assert.equal(await evaluate(cdp, `location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`), true));
-      assert.equal(await evaluate(cdp, `document.getElementById('motionDebug')`), null);
       assert.equal(await evaluate(cdp, 'getComputedStyle(document.querySelector(".wave")).transformOrigin'), '22.4px 25.6px');
       if (preference === 'reduce') {
         assert.deepEqual(await evaluate(cdp, `['.card','.photo-wrap','.wave','.pick'].map(selector => getComputedStyle(document.querySelector(selector)).animationName)`), Array(4).fill('none'));
@@ -232,21 +231,6 @@ test('mobile found page animates and paints retina confetti only with motion ena
         assert.equal(await evaluate(cdp, 'document.documentElement.scrollWidth'), 390);
       }
     }
-  });
-});
-
-test('motion debug reports reduced motion and allows a one-shot manual burst', async () => {
-  await withBrowser(async (cdp, origin) => {
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width:390, height:844, deviceScaleFactor:2, mobile:true });
-    await cdp.send('Emulation.setEmulatedMedia', { features:[{ name:'prefers-reduced-motion', value:'reduce' }] });
-    await open(cdp, origin, '/f/01/?debug=1');
-    const text = `document.querySelector('.page > aside[aria-label="Motion debug"] pre').textContent`;
-    const report = await evaluate(cdp, text);
-    for (const value of ['JS reduce: true; no-preference: false', 'CSS --prm-css: reduce', 'scheduleEntrance: skipped: reduced motion', 'burstCalls: 0', 'animationName: none', 'display: none']) assert.ok(report.includes(value), value);
-    await evaluate(cdp, `document.querySelector('#motionDebug button').click()`);
-    assert.match(await evaluate(cdp, text), /burstCalls: 1; last burst: \.photo-wrap center/);
-    assert.match(await evaluate(cdp, text), /display: block;.*backing: 780 x 1688/);
-    await eventually(async () => assert.match(await evaluate(cdp, text), /display: none/));
   });
 });
 

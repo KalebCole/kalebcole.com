@@ -48,19 +48,13 @@ footer { margin-top:24px; font-size:14px; } footer strong { color:var(--ink); }
 [hidden] { display:none !important; } #confetti { position:fixed; inset:0; z-index:20; width:100%; height:100%; pointer-events:none; }
 @media (hover:hover) { .pick:hover,#places li:hover { background:var(--blue-soft); } .send:hover { background:#2349bb; } }
 @media (forced-colors:active) { .pick[aria-checked=true] { outline:2px solid Highlight; } .step,.check,.kmark { border:1px solid CanvasText; } }
-:root { --prm-css:unknown; }
-#motionDebug { margin-bottom:12px; padding:10px; border:2px solid var(--ink); background:#fff9dc; color:var(--ink); font:0.8125rem/1.4 monospace; }
-#motionDebug pre { margin:4px 0; font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; }
-#motionDebug button { min-height:32px; margin:2px; }
-#motionDebug [role=status] { display:block; }
 @media (prefers-reduced-motion:no-preference) {
-  :root { --prm-css:no-preference; }
   .topbar { animation:fadeDown .35s ease-out both; } .card { animation:pop .55s cubic-bezier(.2,1.4,.4,1) both; }
   .photo-wrap { animation:photoPop .5s cubic-bezier(.2,1.6,.4,1) .12s both; } .wave { animation:wave .7s ease-in-out .55s 1 both; }
   .pick { animation:rise .35s ease-out both; } .pick:nth-child(1) { animation-delay:.22s; } .pick:nth-child(2) { animation-delay:.28s; } .pick:nth-child(3) { animation-delay:.34s; }
   .pick:active { animation-fill-mode:backwards; }
 }
-@media (prefers-reduced-motion:reduce) { :root { --prm-css:reduce; } *,*::before,*::after { animation:none !important; transition:none !important; } #confetti { display:none; } }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } #confetti { display:none; } }
 @keyframes fadeDown { 0% { opacity:0; transform:translateY(-6px); } 100% { opacity:1; transform:translateY(0); } }
 @keyframes pop { 0% { opacity:0; transform:translateY(26px) scale(.86); } 60% { opacity:1; transform:translateY(-4px) scale(1.02); } 100% { opacity:1; transform:translateY(0) scale(1); } }
 @keyframes photoPop { 0% { opacity:0; transform:scale(.3) rotate(-12deg); } 100% { opacity:1; transform:scale(1) rotate(0); } }
