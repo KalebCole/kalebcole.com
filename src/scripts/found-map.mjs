@@ -45,7 +45,7 @@ export function setupMap(onMove) {
     drag = null;
     adjust.setAttribute('aria-pressed', String(enabled));
     view.classList.toggle('adjusting', enabled);
-    zoomBar.hidden = byId('pinHelp').hidden = !enabled;
+    zoomBar.hidden = !enabled;
     view.tabIndex = enabled ? 0 : -1;
     if (enabled) view.focus({ preventScroll:true });
   }
