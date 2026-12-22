@@ -20,21 +20,43 @@ export const MODES = {
 };
 
 const invalid = (error) => ({ ok: false, error });
+export function publicItem({ id, label, showItemName = true, mailMode = 'standard', lost = false, lostNote = null }) {
+  return { id, label: showItemName ? label : 'item', mailMode, lost,
+    lostNote: lost && typeof lostNote === 'string' ? lostNote.trim() || null : null };
+}
+
+export function returnModes(mailMode) {
+  if (mailMode !== 'battery') return MODES;
+  return { ...MODES, mail: { ...MODES.mail,
+    sub: "Leave your email and I'll send you everything you need, prepaid. Thank you!",
+    step2: 'Share your email', contactLabel: 'Email', contactOpt: 'So Kaleb can arrange shipping',
+    contactPh: 'you@example.com', sent: "You're awesome. Kaleb will email you about shipping.",
+  } };
+}
+
+export function coordinates(lat, lon, digits = 5) {
+  if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180) return null;
+  return { lat: Number(lat.toFixed(digits)), lon: Number(lon.toFixed(digits)) };
+}
+
 export function validateFoundSubmission(payload, items) {
   if (!payload || typeof payload !== 'object') return invalid('Expected a form submission.');
   if (typeof payload.website === 'string' && payload.website.length) return { ok: true, honeypot: true };
   const { itemId, mode } = payload;
   if (typeof itemId !== 'string' || !Object.hasOwn(items, itemId) || items[itemId].active !== true) return invalid('Unknown item.');
   if (typeof mode !== 'string' || !Object.hasOwn(MODES, mode)) return invalid('Choose a return option.');
-  const clean = { itemId, mode };
+  const pin = coordinates(payload.lat, payload.lon);
+  if (!pin && (payload.lat != null || payload.lon != null)) return invalid('Please check the selected coordinates.');
+  const clean = { itemId, mode, lat: pin?.lat ?? null, lon: pin?.lon ?? null };
   for (const [field, limit] of Object.entries({ spot: 250, contact: 250, note: 1000 })) {
     const value = payload[field] ?? '';
     if (typeof value !== 'string' || value.trim().length > limit) return invalid(`Please check the ${field} field (maximum ${limit} characters).`);
     clean[field] = value.trim();
   }
   if (mode === 'lost' && !clean.spot && !clean.note) return invalid('Add a spot or a note so Kaleb knows where to look.');
-  if (mode !== 'lost' && !clean.contact) return invalid('Add a phone number or email so Kaleb can reach you.');
   clean.replyTo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean.contact) ? clean.contact : undefined;
+  if (mode === 'mail' && items[itemId].mailMode === 'battery' && !clean.replyTo) return invalid('Add an email address so Kaleb can arrange shipping.');
+  if (mode !== 'lost' && !clean.contact) return invalid('Add a phone number or email so Kaleb can reach you.');
   return { ok: true, clean };
 }
 
@@ -45,9 +67,17 @@ export function escapeHtml(value) {
 
 export function formatFoundEmail(item, clean, nowIso) {
   const choice = MODES[clean.mode].choice;
-  const subject = `[Found #${item.id}] ${item.name} (${choice})`;
-  const text = [subject, `Received: ${nowIso}`, `Spot/Area: ${clean.spot || 'Not provided'}`, `Contact: ${clean.contact || 'Not provided'}`, `Note: ${clean.note || 'Not provided'}`].join('\n');
-  return { subject, text, html: `<p>${escapeHtml(text).replaceAll('\n', '<br>')}</p>`, replyTo: clean.replyTo };
+  const subject = `[Found #${item.id}] ${publicItem(item).label} (${choice})`;
+  const lines = [subject, `Received: ${nowIso}`, `Spot/Area: ${clean.spot || 'Not provided'}`, `Contact: ${clean.contact || 'Not provided'}`, `Note: ${clean.note || 'Not provided'}`];
+  const links = [];
+  const pin = coordinates(clean.lat, clean.lon);
+  if (pin) {
+    const { lat, lon } = pin;
+    lines.push(`Coordinates: ${lat}, ${lon}`);
+    links.push(['OpenStreetMap', `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`], ['Google Maps', `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`]);
+  }
+  return { subject, text: [...lines, ...links.map(([name, url]) => `${name}: ${url}`)].join('\n'),
+    html: `<p>${[escapeHtml(lines.join('\n')).replaceAll('\n', '<br>'), ...links.map(([name, url]) => `<a href="${escapeHtml(url)}">${name}</a>`)].join('<br>')}</p>`, replyTo: clean.replyTo };
 }
 
 export function isAllowedOrigin(originHeader, requestUrl) {
@@ -67,19 +97,24 @@ export function normalizePhotonReverse(raw) {
   return parts(place.name, place.street, place.district, place.city || place.county) || null;
 }
 
-export function normalizePhotonResults(raw) {
+export function normalizePhotonResults(raw, limit = 5) {
   const results = [], seen = new Set();
+  if (!Number.isInteger(limit) || limit < 1) return results;
   for (const feature of Array.isArray(raw?.features) ? raw.features : []) {
     const place = feature?.properties ?? {};
     const name = parts(place.name || place.street || place.city);
-    if (!name) continue;
+    const position = feature?.geometry?.coordinates;
+    const pin = coordinates(position?.[1], position?.[0]);
+    if (!name || !pin) continue;
     const detail = parts(...[place.street, place.district, place.city, place.state, place.country].filter(value => value !== name));
     const key = parts(name, detail).toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    const kind = place.osm_value === 'cafe' ? 'cafe' : place.osm_key === 'aeroway' ? 'plane' : 'bldg';
-    results.push({ name, address: detail, kind });
-    if (results.length === 5) break;
+    const kind = ['cafe', 'restaurant', 'fast_food', 'bar', 'pub'].includes(place.osm_value) ? 'cafe'
+      : place.osm_key === 'shop' ? 'shop' : ['aeroway', 'public_transport', 'railway'].includes(place.osm_key) || place.osm_value === 'bus_stop' ? 'plane'
+      : place.osm_value === 'park' ? 'park' : place.osm_key === 'building' || place.type === 'house' ? 'bldg' : 'pin';
+    results.push({ name, address: detail, kind, ...pin });
+    if (results.length === limit) break;
   }
   return results;
 }

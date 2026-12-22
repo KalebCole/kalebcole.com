@@ -172,26 +172,53 @@ export function mediaFailures(measurement, { route, width, mode }) {
 
 test('finder can choose a spot, recover from delivery failure, and confirm a handoff', async () => {
   await withBrowser(async (cdp, origin) => {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width:390, height:844, deviceScaleFactor:2, mobile:true });
+    await cdp.send('Emulation.setEmulatedMedia', { features:[{ name:'prefers-reduced-motion', value:'reduce' }] });
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      window.tileUrls = [];
+      const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+      Object.defineProperty(HTMLImageElement.prototype, 'src', {...src, set(value) {
+        if (value.startsWith('https://tile.openstreetmap.org/')) {
+          tileUrls.push(value); value='data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+        }
+        src.set.call(this,value);
+      }});
       window.locationRequests = 0;
       navigator.geolocation.getCurrentPosition = success => {
         window.locationRequests++;
         success({ coords: {latitude: 1.23456, longitude: 2.34567} });
       };
       window.fetch = async (path, options) => {
-        if (path.includes('?q=')) return Response.json({results:[{name:'Cafe',address:'Town',kind:'cafe'}]});
-        if (path.includes('?lat=')) return Response.json({label:null});
+        if (path.includes('?q=')) { window.query = path; return Response.json({results:[{name:'Cafe',address:'Town',kind:'cafe',lat:12,lon:24}]}); }
+        if (path.includes('?lat=')) { window.reverseQuery = path; return Response.json({label:null}); }
         if (path !== '/api/found') throw Error('Unexpected request');
         window.submitted = JSON.parse(options.body);
         return Response.json({ok:!!window.accept}, {status:window.accept ? 200 : 502});
       };` });
     await open(cdp, origin, '/f/01/');
     assert.equal(await evaluate(cdp, 'window.locationRequests'), 0);
+    assert.deepEqual(await evaluate(cdp, '[tileUrls.length, locBtn.offsetHeight, pinCard.hidden]'), [0,44,true]);
     await evaluate(cdp, `document.querySelector('[aria-checked=true]').dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown'}));
       document.querySelector('#locBtn').click();`);
-    await eventually(async () => assert.equal(await evaluate(cdp, 'document.querySelector("#spot").value'), '1.235, 2.346'));
+    await eventually(async () => assert.deepEqual(await evaluate(cdp, '[spot.value, pinCard.hidden, tileUrls.length > 0]'), ['1.23456, 2.34567', false,true]));
+    assert.deepEqual(await evaluate(cdp, '[document.documentElement.scrollWidth-innerWidth,document.querySelector(".pin-frame").offsetHeight,getComputedStyle(pinView).touchAction, document.activeElement===spot]'), [0,156,'auto',false]);
+    await evaluate(cdp, `adjustPin.click(); pinZoom.firstElementChild.click(); pinView.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));`);
+    assert.ok(await evaluate(cdp, `spot.value !== '1.23456, 2.34567' && tileUrls.some(url=>url.includes('/18/')) && getComputedStyle(pinView).touchAction==='none'`));
+    await evaluate(cdp, `pinView.scrollIntoView({block:'center'}); new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
+    const [panX,panY,oldPin] = await evaluate(cdp, `const rect=pinView.getBoundingClientRect(); [rect.left+50,rect.top+50,pinCoords.textContent]`);
+    await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',x:panX,y:panY,button:'left',clickCount:1});
+    await cdp.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:panX+40,y:panY,buttons:1});
+    await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:panX+40,y:panY,button:'left',clickCount:1});
+    await eventually(async () => {
+      const [lat,lon,path] = await evaluate(cdp, `[...pinCoords.textContent.split(', '),reverseQuery]`);
+      assert.notEqual(`${lat}, ${lon}`,oldPin);
+      assert.equal(Number(new URL(path,origin).searchParams.get('lon')),Number(lon));
+    });
+    await evaluate(cdp, 'changePin.click()');
+    assert.deepEqual(await evaluate(cdp, '[spot.value,pinCard.hidden,document.activeElement===spot]'), ['',true,true]);
     await evaluate(cdp, `const spotField = document.querySelector('#spot'); spotField.value='caf'; spotField.dispatchEvent(new Event('input'))`);
     await eventually(async () => assert.equal(await evaluate(cdp, 'spotField.getAttribute("aria-expanded")'), 'true'));
+    assert.deepEqual(await evaluate(cdp, `[new URL(query,location.origin).searchParams.get('lat'),new URL(query,location.origin).searchParams.get('lon'),places.querySelector('strong').textContent,places.querySelector('small').textContent,places.firstElementChild.offsetHeight>=44]`), ['1.2','2.3','Cafe','Town',true]);
     await evaluate(cdp, `for (const key of ['ArrowDown','Enter']) spotField.dispatchEvent(new KeyboardEvent('keydown', {key}));
       document.querySelector('#contact').value='friend@example.org'; document.querySelector('#note').value='<desk>';
       document.querySelector('#finder').requestSubmit();`);
@@ -199,8 +226,118 @@ test('finder can choose a spot, recover from delivery failure, and confirm a han
     assert.equal(await evaluate(cdp, 'document.querySelector("#sent").hidden'), true);
     await evaluate(cdp, 'window.accept=true; document.querySelector("#finder").requestSubmit()');
     await eventually(async () => assert.equal(await evaluate(cdp, 'document.activeElement.textContent'), 'Sent, thank you!'));
-    assert.deepEqual(await evaluate(cdp, 'window.submitted'), { itemId:'01', mode:'nearby', spot:'Cafe, Town', contact:'friend@example.org', note:'<desk>', website:'' });
+    assert.deepEqual(await evaluate(cdp, 'window.submitted'), { itemId:'01', mode:'nearby', spot:'Cafe, Town', contact:'friend@example.org', note:'<desk>', website:'',lat:12,lon:24 });
     assert.equal(await evaluate(cdp, 'document.querySelector("#sent dd:last-child").textContent'), '<desk>');
+  });
+});
+
+test('place search warms on lookup focus, keeps prefix matches and reuses cached queries', async () => {
+  await withBrowser(async (cdp, origin) => {
+    await cdp.send('Emulation.setFocusEmulationEnabled', {enabled:true});
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setBlockedURLs', {urls:['https://tile.openstreetmap.org/*']});
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {source:`
+      window.queries = [];
+      window.fetch = path => new Promise(resolve => {
+        queries.push(path);
+        window.answer = names => resolve(Response.json({results:names.map(([name,address]) => ({name,address,lat:1,lon:2,kind:'pin'}))}));
+      });
+      window.warmState = () => [document.querySelectorAll('link[rel=preconnect][href^="https://tile.openstreetmap.org"]').length,
+        performance.getEntriesByType('resource').filter(entry => entry.name.startsWith('https://tile.openstreetmap.org/')).length];
+      window.typeQuery = value => { spot.value=value; spot.dispatchEvent(new Event('input')); };
+      window.optionsState = () => [places.hidden, places.getAttribute('aria-busy'), ...Array.from(places.querySelectorAll('strong'), row=>row.textContent)];`});
+    await open(cdp, origin, '/f/02/');
+    assert.deepEqual(await evaluate(cdp,'warmState()'), [0,0]);
+    await evaluate(cdp,`document.querySelectorAll('[role=radio]')[2].click(); spot.focus()`);
+    assert.deepEqual(await evaluate(cdp,'warmState()'), [0,0]);
+    await evaluate(cdp,`spot.blur(); document.querySelectorAll('[role=radio]')[0].click(); spot.focus()`);
+    assert.deepEqual(await evaluate(cdp,'warmState()'), [1,0]);
+    await evaluate(cdp,`locBtn.focus(); spot.focus(); typeQuery('sea')`);
+    assert.deepEqual(await evaluate(cdp,'warmState()'), [1,0]);
+    await eventually(async () => assert.equal(await evaluate(cdp,'queries.length'),1));
+    await evaluate(cdp,`answer([['Market','Seattle'],['Seaside','Oregon']])`);
+    await eventually(async () => assert.deepEqual(await evaluate(cdp,'optionsState()'), [false,null,'Market','Seaside']));
+    assert.deepEqual(await evaluate(cdp,`typeQuery('seatt'); optionsState()`), [false,'true','Market']);
+    await eventually(async () => assert.equal(await evaluate(cdp,'queries.length'),2));
+    assert.deepEqual(await evaluate(cdp,'optionsState()'), [false,'true','Market']);
+    await evaluate(cdp,`answer([['Seattle Center','Seattle']])`);
+    await eventually(async () => assert.deepEqual(await evaluate(cdp,'optionsState()'), [false,null,'Seattle Center']));
+    assert.deepEqual(await evaluate(cdp,`typeQuery(' SEA '); optionsState()`), [false,null,'Market','Seaside']);
+    await evaluate(cdp,'new Promise(resolve => setTimeout(resolve, 250))');
+    assert.equal(await evaluate(cdp,'queries.length'),2);
+  });
+});
+
+test('manual spot entry survives failed lookups and mail modes never send hidden pins', async () => {
+  await withBrowser(async (cdp, origin) => {
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {source:`
+      navigator.geolocation.getCurrentPosition = (_,fail) => fail();
+      window.fetch = async (path,options) => {
+        if (path === '/api/found') window.payload = JSON.parse(options.body);
+        return Response.json(path === '/api/found' ? {ok:true} : {results:[]});
+      };`});
+    for (const id of ['01','02']) {
+      await open(cdp, origin, '/f/'+id+'/');
+      await evaluate(cdp, `locBtn.click();`);
+      assert.equal(await evaluate(cdp, 'locNote.textContent'), 'Location is off. Search or type a spot instead.');
+      await evaluate(cdp, `spot.value='Town'; spot.dispatchEvent(new Event('input'))`);
+      await eventually(async () => assert.equal(await evaluate(cdp,'searchStatus.textContent'),'No matches. Type it directly or paste a map link.'));
+      await evaluate(cdp,'clearSpot.click()');
+      assert.deepEqual(await evaluate(cdp,'[spot.value,searchStatus.textContent,document.activeElement===spot]'), ['', '',true]);
+      await evaluate(cdp,`document.querySelectorAll('[role=radio]')[2].click()`);
+      assert.deepEqual(await evaluate(cdp,'[spot.offsetHeight>0,spot.hasAttribute("aria-expanded"),locationTools.offsetHeight,clearSpot.offsetHeight]'), [id==='02',false,0,0]);
+      await evaluate(cdp, `if (spot.offsetHeight) spot.value='Town'; contact.value='friend@example.org'; finder.requestSubmit()`);
+      await eventually(async () => assert.deepEqual(await evaluate(cdp,`[payload.spot,'lat' in payload,'lon' in payload]`), [id==='02'?'Town':'',false,false]));
+    }
+  });
+});
+
+test('mobile found page animates and paints retina confetti only with motion enabled', async () => {
+  await withBrowser(async (cdp, origin) => {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width:390, height:844, deviceScaleFactor:2, mobile:true });
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      window.entrances = {};
+      document.addEventListener('animationstart', event => { window.entrances[event.animationName] = event.target.className; });` });
+    for (const preference of ['no-preference', 'reduce']) {
+      await cdp.send('Emulation.setEmulatedMedia', { features:[{ name:'prefers-reduced-motion', value:preference }] });
+      const url = origin + '/f/01/?motion=' + preference;
+      await cdp.send('Page.navigate', { url });
+      await eventually(async () => assert.equal(await evaluate(cdp, `location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`), true));
+      assert.equal(await evaluate(cdp, 'getComputedStyle(document.querySelector(".wave")).transformOrigin'), '22.4px 25.6px');
+      if (preference === 'reduce') {
+        assert.deepEqual(await evaluate(cdp, `['.card','.photo-wrap','.wave','.pick'].map(selector => getComputedStyle(document.querySelector(selector)).animationName)`), Array(4).fill('none'));
+        assert.equal(await evaluate(cdp, `getComputedStyle(document.querySelector('#confetti')).display`), 'none');
+      } else {
+        await eventually(async () => assert.equal(await evaluate(cdp, `(() => {
+          const canvas = document.querySelector('#confetti');
+          if (canvas.width !== 780 || canvas.height !== 1688) return false;
+          const rect = document.querySelector('.photo-wrap').getBoundingClientRect();
+          const pixels = canvas.getContext('2d').getImageData((rect.left - 35)*2, (rect.top - 35)*2, 320, 320).data;
+          return pixels.some((value, index) => index % 4 === 3 && value > 0);
+        })()`), true));
+        await eventually(async () => assert.deepEqual(await evaluate(cdp, 'window.entrances'), { fadeDown:'topbar', pop:'card', photoPop:'photo-wrap', rise:'pick', wave:'wave' }));
+        assert.equal(await evaluate(cdp, 'document.documentElement.scrollWidth'), 390);
+      }
+    }
+  });
+});
+
+test('tag scans wait for visibility, dedupe per tab and skip automation', async () => {
+  await withBrowser(async (cdp, origin) => {
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      window.scans = [];
+      window.state = 'hidden';
+      Object.defineProperty(document, 'visibilityState', {get: () => window.state});
+      Object.defineProperty(navigator, 'webdriver', {get: () => new URLSearchParams(location.search).has('robot')});
+      window.fetch = async (path, options) => { window.scans.push([path, options.method, options.keepalive, JSON.parse(options.body)]); return new Response(null, {status:204}); };` });
+    for (const [id, suffix, expected] of [['03', '?robot', false], ['03', '', true], ['02', '', true], ['02', '', false], ['01', '', true]]) {
+      await open(cdp, origin, `/f/${id}/${suffix}`);
+      assert.equal(await evaluate(cdp, 'scans.length'), 0);
+      await evaluate(cdp, `state = 'visible'; document.dispatchEvent(new Event('visibilitychange')); document.dispatchEvent(new Event('visibilitychange'));`);
+      assert.deepEqual(await evaluate(cdp, 'scans'), expected ? [['/api/found-scan', 'POST', true, { id }]] : []);
+      await evaluate(cdp, `document.querySelector('[data-mode="mail"]').click()`);
+      assert.equal(await evaluate(cdp, 'document.querySelector("#contact").type'), id === '01' ? 'email' : 'text');
+    }
   });
 });
 
