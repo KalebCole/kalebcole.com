@@ -204,6 +204,36 @@ test('finder can choose a spot, recover from delivery failure, and confirm a han
   });
 });
 
+test('mobile found page animates and paints retina confetti only with motion enabled', async () => {
+  await withBrowser(async (cdp, origin) => {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width:390, height:844, deviceScaleFactor:2, mobile:true });
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      window.entrances = {};
+      document.addEventListener('animationstart', event => { window.entrances[event.animationName] = event.target.className; });` });
+    for (const preference of ['no-preference', 'reduce']) {
+      await cdp.send('Emulation.setEmulatedMedia', { features:[{ name:'prefers-reduced-motion', value:preference }] });
+      const url = origin + '/f/01/?motion=' + preference;
+      await cdp.send('Page.navigate', { url });
+      await eventually(async () => assert.equal(await evaluate(cdp, `location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`), true));
+      assert.equal(await evaluate(cdp, 'getComputedStyle(document.querySelector(".wave")).transformOrigin'), '22.4px 25.6px');
+      if (preference === 'reduce') {
+        assert.deepEqual(await evaluate(cdp, `['.card','.photo-wrap','.wave','.pick'].map(selector => getComputedStyle(document.querySelector(selector)).animationName)`), Array(4).fill('none'));
+        assert.equal(await evaluate(cdp, `getComputedStyle(document.querySelector('#confetti')).display`), 'none');
+      } else {
+        await eventually(async () => assert.equal(await evaluate(cdp, `(() => {
+          const canvas = document.querySelector('#confetti');
+          if (canvas.width !== 780 || canvas.height !== 1688) return false;
+          const rect = document.querySelector('.photo-wrap').getBoundingClientRect();
+          const pixels = canvas.getContext('2d').getImageData((rect.left - 35)*2, (rect.top - 35)*2, 320, 320).data;
+          return pixels.some((value, index) => index % 4 === 3 && value > 0);
+        })()`), true));
+        await eventually(async () => assert.deepEqual(await evaluate(cdp, 'window.entrances'), { fadeDown:'topbar', pop:'card', photoPop:'photo-wrap', rise:'pick', wave:'wave' }));
+        assert.equal(await evaluate(cdp, 'document.documentElement.scrollWidth'), 390);
+      }
+    }
+  });
+});
+
 test('tag scans wait for visibility, dedupe per tab and skip automation', async () => {
   await withBrowser(async (cdp, origin) => {
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
