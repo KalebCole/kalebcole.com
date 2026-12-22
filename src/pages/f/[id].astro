@@ -65,12 +65,11 @@ const icons = {
             <small>Place lookup: Photon, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. You can also type a spot.</small>
             <div id="pinCard" hidden>
               <div class="pin-frame">
-                <div id="pinView" role="group" aria-label="Location map" aria-describedby="pinHelp"><div class="tiles" aria-hidden="true"></div><svg class="marker" aria-hidden="true" viewBox="0 0 24 32" width="24" height="32"><path d="M12 31S1 17 1 12a11 11 0 0 1 22 0c0 5-11 19-11 19Z" fill="var(--coral)" stroke="var(--ink)" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="white"/></svg></div>
+                <div id="pinView" role="group" aria-label="Location map"><div class="tiles" aria-hidden="true"></div><svg class="marker" aria-hidden="true" viewBox="0 0 24 32" width="24" height="32"><path d="M12 31S1 17 1 12a11 11 0 0 1 22 0c0 5-11 19-11 19Z" fill="var(--coral)" stroke="var(--ink)" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="white"/></svg></div>
                 <a class="map-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
               </div>
               <small>Your note will include this pin: <span id="pinCoords"></span>.</small>
               <div class="pin-controls"><button type="button" id="adjustPin" aria-pressed="false">Adjust pin</button><button type="button" id="changePin">Change</button><span id="pinZoom" hidden><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">-</button></span></div>
-              <small id="pinHelp" hidden>Tap a spot, drag the map, or use the arrow keys to move the pin.</small>
             </div>
           </div>
           <label for="contact" id="contactLabel">{defaultMode.contactLabel}</label><small id="contactOpt">{defaultMode.contactOpt}</small>
@@ -83,8 +82,7 @@ const icons = {
       </form>
       <section id="sent" hidden><div class="check" aria-hidden="true">✓</div><h2 tabindex="-1">Sent, thank you!</h2><p></p><dl></dl><small>Kaleb got your note.</small></section>
     </div>
-    <footer><strong>I'll cover coffee or shipping.</strong><br />Prefer email? <a href="mailto:found@kalebcole.com">found@kalebcole.com</a></footer>
-    <p class="scan-info"><small>Opening this tag can notify Kaleb of your approximate city or region. It does not request GPS.</small></p>
+    <footer><strong>I'll cover shipping.</strong><br />Prefer email? <a href="mailto:found@kalebcole.com">found@kalebcole.com</a></footer>
   </main>
   <canvas id="confetti" aria-hidden="true"></canvas>
   <script>import '../../scripts/found.mjs';</script>
