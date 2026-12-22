@@ -1,8 +1,29 @@
 {
   "01": {
     "id": "01",
-    "name": "Anker Laptop Power Bank 25,000mAh",
-    "shortName": "power bank",
+    "label": "power bank",
+    "showItemName": true,
+    "mailMode": "battery",
+    "lost": false,
+    "lostNote": null,
+    "active": true
+  },
+  "02": {
+    "id": "02",
+    "label": "carry-on",
+    "showItemName": true,
+    "mailMode": "standard",
+    "lost": false,
+    "lostNote": null,
+    "active": true
+  },
+  "03": {
+    "id": "03",
+    "label": "backpack",
+    "showItemName": true,
+    "mailMode": "standard",
+    "lost": false,
+    "lostNote": null,
     "active": true
   }
 }

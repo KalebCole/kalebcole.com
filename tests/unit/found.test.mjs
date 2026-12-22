@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { lookupPlaces } from '../../src/scripts/found-places.mjs';
 import items from '../../src/data/found-items.json' with { type: 'json' };
-import { MODES, escapeHtml, formatFoundEmail, isAllowedOrigin, normalizePhotonResults, normalizePhotonReverse, validateFoundSubmission } from '../../src/lib/found.mjs';
+import { MODES, escapeHtml, formatFoundEmail, isAllowedOrigin, normalizePhotonResults, normalizePhotonReverse, publicItem, returnModes, validateFoundSubmission } from '../../src/lib/found.mjs';
+import { scanCooldown, scanEmail } from '../../src/lib/found-scan.mjs';
 
 const validate = (extra) => validateFoundSubmission({ itemId: '01', mode: 'lost', ...extra }, items);
 test('browser retries only explicitly flagged proxy responses and normalizes direct Photon lookups', async context => {
@@ -22,13 +23,53 @@ test('browser retries only explicitly flagged proxy responses and normalizes dir
 });
 
 test('active item registry matches numbered tags and published copy', () => {
-  assert.deepEqual(items['01'], { id: '01', name: 'Anker Laptop Power Bank 25,000mAh', shortName: 'power bank', active: true });
+  for (const [id, label, mailMode] of [['01', 'power bank', 'battery'], ['02', 'carry-on', 'standard'], ['03', 'backpack', 'standard']]) {
+    assert.deepEqual(items[id], { id, label, mailMode, showItemName: true, lost: false, lostNote: null, active: true });
+  }
   for (const [id, item] of Object.entries(items)) {
     assert.match(id, /^\d{2,}$/);
     assert.equal(item.id, id);
   }
   assert.deepEqual(Object.keys(MODES), ['lost', 'nearby', 'mail']);
   assert.ok(!JSON.stringify([MODES, items]).includes(String.fromCodePoint(0x2014)));
+});
+
+test('public item defaults, hidden labels and lost notes apply consistently', () => {
+  const entry = { id: '04', label: 'hidden type' };
+  assert.deepEqual(publicItem(entry), { ...entry, mailMode: 'standard', lost: false, lostNote: null });
+  const hidden = { ...entry, showItemName: false, lostNote: '  At the desk  ' };
+  assert.equal(publicItem(hidden).label, 'item');
+  assert.equal(publicItem(hidden).lostNote, null);
+  assert.equal(publicItem({ ...hidden, lost: true }).lostNote, 'At the desk');
+  assert.equal(publicItem({ ...hidden, lost: true, lostNote: '  ' }).lostNote, null);
+  const mail = formatFoundEmail(hidden, { mode: 'lost' }, 'now');
+  assert.match(mail.subject, /#04\] item/);
+  assert.doesNotMatch(JSON.stringify(mail), /hidden type/);
+  const alert = scanEmail({ ...hidden, lost: true }, new Headers(), new Date('2026-07-04T20:00:00Z'));
+  assert.match(alert.text, /Marked lost: yes/);
+  assert.match(alert.text, /1:00:00 PM PDT/);
+  assert.match(alert.text, /Approximate area: Unknown/);
+  assert.doesNotMatch(JSON.stringify(alert), /hidden type|At the desk/);
+});
+
+test('battery mail asks for email without promising a label', () => {
+  const { mail } = returnModes('battery');
+  assert.equal(mail.sub, "Leave your email and I'll send you everything you need, prepaid. Thank you!");
+  assert.equal(mail.contactLabel, 'Email');
+  assert.doesNotMatch(Object.values(mail).join(' '), /label|drop.off/i);
+  assert.equal(returnModes('standard').mail, MODES.mail);
+  assert.equal(validate({ mode: 'mail', contact: 'ask for Alex' }).ok, false);
+  assert.equal(validate({ mode: 'mail', contact: ' alex@example.org ' }).clean.replyTo, 'alex@example.org');
+});
+
+test('cooldown expires at ten minutes and bounds retained keys', () => {
+  const seen = scanCooldown(2);
+  assert.equal(seen('one', 0), false);
+  assert.equal(seen('one', 599999), true);
+  assert.equal(seen('one', 600000), false);
+  assert.equal(seen('two', 600001), false);
+  assert.equal(seen('three', 600002), false);
+  assert.equal(seen('one', 600003), false);
 });
 
 test('honeypot exits before validation; unknown and inactive items never send', () => {
@@ -44,7 +85,7 @@ test('validation enforces trimmed lengths and mode-specific required fields', ()
   assert.equal(validate({ note: ' at the desk ' }).clean.note, 'at the desk');
   for (const mode of ['nearby', 'mail']) {
     assert.equal(validate({ mode, spot: 'desk', contact: '  ' }).ok, false);
-    assert.equal(validate({ mode, contact: ' ask for Alex ' }).clean.contact, 'ask for Alex');
+    assert.equal(validate({ itemId: '02', mode, contact: ' ask for Alex ' }).clean.contact, 'ask for Alex');
   }
   for (const [key, limit] of Object.entries({ spot: 250, contact: 250, note: 1000 })) {
     assert.equal(validate({ spot: 'desk', [key]: 'a'.repeat(limit) }).ok, true);
@@ -58,7 +99,7 @@ test('emails escape finder input and only use a standalone email for reply-to', 
   for (const contact of ['phone', 'friend@example.org\nOther: text', 'friend@domain']) assert.equal(validate({ note: 'desk', contact }).clean.replyTo, undefined);
   const { clean } = validate({ note: '<desk>', contact: ' friend@example.org ' });
   const email = formatFoundEmail(items['01'], clean, '2026-12-01T10:00:00Z');
-  assert.equal(email.subject, '[Found #01] Anker Laptop Power Bank 25,000mAh (Left at lost and found)');
+  assert.equal(email.subject, '[Found #01] power bank (Left at lost and found)');
   assert.equal(email.replyTo, 'friend@example.org');
   assert.match(email.text, /Received: 2026-12-01T10:00:00Z[\s\S]*Note: <desk>/);
   assert.match(email.html, /Note: &lt;desk&gt;/);

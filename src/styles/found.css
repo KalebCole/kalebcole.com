@@ -1,6 +1,8 @@
 @font-face { font-family: Bricolage; src: url('/fonts/bricolage-grotesque-latin.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
 :root { --bg:#f5f6f8; --ink:#111318; --muted:#5a6170; --line:#d7dbe2; --blue:#2d5be3; --blue-soft:#e6ecff; --coral:#eb4b44; --yellow:#f6c343; --white:#ffffff; }
 * { box-sizing:border-box; }
+.scan-info { text-align:center; }
+.lost-note { margin:16px 0; padding:12px 14px; border:2px solid var(--ink); border-radius:12px; background:var(--yellow); color:var(--ink); font-weight:700; overflow-wrap:anywhere; }
 body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.4 Bricolage,system-ui,sans-serif; }
 .page { max-width:470px; margin:auto; padding:24px 20px max(24px,env(safe-area-inset-bottom)); }
 .topbar,.kpill,.pick,h2 { display:flex; align-items:center; gap:9px; }

@@ -1,8 +1,11 @@
-import { MODES } from '../lib/found.mjs';
+import { returnModes } from '../lib/found.mjs';
+import { notifyOnScan } from './found-scan.mjs';
 import { setupPlaces } from './found-places.mjs';
 
 const byId = id => document.getElementById(id);
 const form = byId('finder'), sent = byId('sent'), error = byId('formError');
+const modes = returnModes(form.dataset.mailMode);
+notifyOnScan(form.dataset.item);
 const spot = byId('spot'), contact = byId('contact'), note = byId('note');
 const radios = Array.from(form.querySelectorAll('[role=radio]'));
 const submit = form.querySelector('[type=submit]');
@@ -16,7 +19,7 @@ function showError(message, fallback = false) {
 }
 function select(radio) {
   mode = radio.dataset.mode;
-  const config = MODES[mode];
+  const config = modes[mode];
   for (const button of radios) {
     button.setAttribute('aria-checked', String(button === radio));
     button.tabIndex = button === radio ? 0 : -1;
@@ -24,6 +27,7 @@ function select(radio) {
   for (const key of ['step2', 'spotLabel', 'contactLabel', 'contactOpt']) byId(key).textContent = config[key];
   spot.placeholder = config.spotPh;
   contact.placeholder = config.contactPh;
+  contact.type = mode === 'mail' && form.dataset.mailMode === 'battery' ? 'email' : 'text';
   contact.required = mode !== 'lost';
   note.placeholder = config.notePh;
   resetPlaces();
@@ -60,7 +64,7 @@ form.addEventListener('submit', async event => {
       showError(result.error || 'Could not send right now.', true);
       return;
     }
-    const config = MODES[data.mode];
+    const config = modes[data.mode];
     sent.querySelector('p').textContent = config.sent;
     for (const [label, value] of [['Choice', config.choice], ['Spot/Area', data.spot], ['Contact', data.contact], ['Note', data.note]]) {
       if (label === 'Note' && !value) continue;

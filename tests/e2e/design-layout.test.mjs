@@ -204,6 +204,25 @@ test('finder can choose a spot, recover from delivery failure, and confirm a han
   });
 });
 
+test('tag scans wait for visibility, dedupe per tab and skip automation', async () => {
+  await withBrowser(async (cdp, origin) => {
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      window.scans = [];
+      window.state = 'hidden';
+      Object.defineProperty(document, 'visibilityState', {get: () => window.state});
+      Object.defineProperty(navigator, 'webdriver', {get: () => new URLSearchParams(location.search).has('robot')});
+      window.fetch = async (path, options) => { window.scans.push([path, options.method, options.keepalive, JSON.parse(options.body)]); return new Response(null, {status:204}); };` });
+    for (const [id, suffix, expected] of [['03', '?robot', false], ['03', '', true], ['02', '', true], ['02', '', false], ['01', '', true]]) {
+      await open(cdp, origin, `/f/${id}/${suffix}`);
+      assert.equal(await evaluate(cdp, 'scans.length'), 0);
+      await evaluate(cdp, `state = 'visible'; document.dispatchEvent(new Event('visibilitychange')); document.dispatchEvent(new Event('visibilitychange'));`);
+      assert.deepEqual(await evaluate(cdp, 'scans'), expected ? [['/api/found-scan', 'POST', true, { id }]] : []);
+      await evaluate(cdp, `document.querySelector('[data-mode="mail"]').click()`);
+      assert.equal(await evaluate(cdp, 'document.querySelector("#contact").type'), id === '01' ? 'email' : 'text');
+    }
+  });
+});
+
 test('media failure reporting catches off-center, oversized, and escaping media', () => {
   const column = { left: 200, right: 880, width: 680 };
   const base = { rootFontSize: 16, column, viewport: 1280, scrollWidth: 1280 };

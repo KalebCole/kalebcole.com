@@ -20,6 +20,20 @@ export const MODES = {
 };
 
 const invalid = (error) => ({ ok: false, error });
+export function publicItem({ id, label, showItemName = true, mailMode = 'standard', lost = false, lostNote = null }) {
+  return { id, label: showItemName ? label : 'item', mailMode, lost,
+    lostNote: lost && typeof lostNote === 'string' ? lostNote.trim() || null : null };
+}
+
+export function returnModes(mailMode) {
+  if (mailMode !== 'battery') return MODES;
+  return { ...MODES, mail: { ...MODES.mail,
+    sub: "Leave your email and I'll send you everything you need, prepaid. Thank you!",
+    step2: 'Share your email', contactLabel: 'Email', contactOpt: 'So Kaleb can arrange shipping',
+    contactPh: 'you@example.com', sent: "You're awesome. Kaleb will email you about shipping.",
+  } };
+}
+
 export function validateFoundSubmission(payload, items) {
   if (!payload || typeof payload !== 'object') return invalid('Expected a form submission.');
   if (typeof payload.website === 'string' && payload.website.length) return { ok: true, honeypot: true };
@@ -33,8 +47,9 @@ export function validateFoundSubmission(payload, items) {
     clean[field] = value.trim();
   }
   if (mode === 'lost' && !clean.spot && !clean.note) return invalid('Add a spot or a note so Kaleb knows where to look.');
-  if (mode !== 'lost' && !clean.contact) return invalid('Add a phone number or email so Kaleb can reach you.');
   clean.replyTo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean.contact) ? clean.contact : undefined;
+  if (mode === 'mail' && items[itemId].mailMode === 'battery' && !clean.replyTo) return invalid('Add an email address so Kaleb can arrange shipping.');
+  if (mode !== 'lost' && !clean.contact) return invalid('Add a phone number or email so Kaleb can reach you.');
   return { ok: true, clean };
 }
 
@@ -45,7 +60,7 @@ export function escapeHtml(value) {
 
 export function formatFoundEmail(item, clean, nowIso) {
   const choice = MODES[clean.mode].choice;
-  const subject = `[Found #${item.id}] ${item.name} (${choice})`;
+  const subject = `[Found #${item.id}] ${publicItem(item).label} (${choice})`;
   const text = [subject, `Received: ${nowIso}`, `Spot/Area: ${clean.spot || 'Not provided'}`, `Contact: ${clean.contact || 'Not provided'}`, `Note: ${clean.note || 'Not provided'}`].join('\n');
   return { subject, text, html: `<p>${escapeHtml(text).replaceAll('\n', '<br>')}</p>`, replyTo: clean.replyTo };
 }

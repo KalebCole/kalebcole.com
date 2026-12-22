@@ -1,14 +1,16 @@
 ---
 import items from '../../data/found-items.json';
-import { MODES } from '../../lib/found.mjs';
+import { publicItem, returnModes } from '../../lib/found.mjs';
 import '../../styles/found.css';
 
 export function getStaticPaths() {
   return Object.values(items).filter(item => item.active).map(item => ({ params: { id: item.id }, props: { item } }));
 }
-const { item } = Astro.props;
-const title = `Found item ${item.id} | Kaleb Cole`;
-const description = `Help return Kaleb Cole's ${item.shortName}.`;
+const item = publicItem(Astro.props.item);
+const modes = returnModes(item.mailMode);
+const { lost: defaultMode } = modes;
+const title = `Found ${item.label} ${item.id} | Kaleb Cole`;
+const description = `Help return Kaleb Cole's ${item.label}.`;
 const icons = {
   lost: 'M3 19h18M5 16a7 7 0 0 1 14 0ZM12 9V6m-2 0h4',
   nearby: 'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Zm-5 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
@@ -37,28 +39,29 @@ const icons = {
         <div class="photo-wrap"><img class="photo" src="/me-300.webp" srcset="/me-300.webp 300w, /me-600.webp 600w" sizes="92px" width="92" height="92" alt="Kaleb Cole" />
           <span class="wave" aria-hidden="true"><svg viewBox="0 0 32 32" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="#fff" d="m11 18-4-7q-1-3 1-3 1-1 3 2l3 5-4-9q-1-3 1-3 2 0 3 3l3 7-2-8q0-3 2-2 1 0 2 3l2 7-1-5q0-3 2-2 1 0 2 3l2 9q2 8-5 11-5 2-10-3l-6-6q-2-3 0-4 1-1 3 1l4 3Z"/><path d="M3 6 2 3m25 3 2 3m-1 2 2 3"/></svg></span>
         </div>
-        <h1 class="greet"><span class="hi">Hey, I'm Kaleb!</span> Thanks for finding my {item.shortName}. <b>You're awesome!</b> Let's get in contact!</h1>
+        <h1 class="greet"><span class="hi">Hey, I'm Kaleb!</span> Thanks for finding my {item.label}. <b>You're awesome!</b> Let's get in contact!</h1>
       </header>
-      <form id="finder" data-item={item.id} hidden>
+      {item.lostNote && <p class="lost-note" role="note">{item.lostNote}</p>}
+      <form id="finder" data-item={item.id} data-mail-mode={item.mailMode} hidden>
         <fieldset id="fields"><legend class="sr">Return details</legend>
-          <h2 id="choiceLabel"><span class="step">1</span> Where is my {item.shortName} now?</h2>
+          <h2 id="choiceLabel"><span class="step">1</span> Where is my {item.label} now?</h2>
           <div class="picks" role="radiogroup" aria-labelledby="choiceLabel">
-            {Object.entries(MODES).map(([key, mode]) => <button type="button" class="pick" role="radio" data-mode={key} aria-checked={key === 'lost' ? 'true' : 'false'} tabindex={key === 'lost' ? 0 : -1}>
+            {Object.entries(modes).map(([key, mode]) => <button type="button" class="pick" role="radio" data-mode={key} aria-checked={key === 'lost' ? 'true' : 'false'} tabindex={key === 'lost' ? 0 : -1}>
               <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d={icons[key]} /></svg>
               <span><strong>{mode.choice}</strong><small>{mode.sub}</small></span><i aria-hidden="true"></i>
             </button>)}
           </div>
-          <h2><span class="step">2</span> <span id="step2">{MODES.lost.step2}</span></h2>
-          <label for="spot" id="spotLabel">{MODES.lost.spotLabel}</label>
+          <h2><span class="step">2</span> <span id="step2">{defaultMode.step2}</span></h2>
+          <label for="spot" id="spotLabel">{defaultMode.spotLabel}</label>
           <div class="lookup"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d={icons.nearby}/></svg>
-            <input id="spot" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="places" maxlength="250" autocomplete="off" placeholder={MODES.lost.spotPh} />
+            <input id="spot" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="places" maxlength="250" autocomplete="off" placeholder={defaultMode.spotPh} />
             <ul id="places" role="listbox" aria-label="Places" hidden></ul>
           </div>
           <button type="button" id="locBtn">Use my current spot</button><small id="locNote" role="status"></small>
           <small>Place lookup: Photon, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. You can also type a spot.</small>
-          <label for="contact" id="contactLabel">{MODES.lost.contactLabel}</label><small id="contactOpt">{MODES.lost.contactOpt}</small>
-          <input id="contact" maxlength="250" aria-describedby="contactOpt" placeholder={MODES.lost.contactPh} />
-          <label for="note">Note <small>(optional)</small></label><textarea id="note" rows="2" maxlength="1000" placeholder={MODES.lost.notePh}></textarea>
+          <label for="contact" id="contactLabel">{defaultMode.contactLabel}</label><small id="contactOpt">{defaultMode.contactOpt}</small>
+          <input id="contact" maxlength="250" aria-describedby="contactOpt" placeholder={defaultMode.contactPh} />
+          <label for="note">Note <small>(optional)</small></label><textarea id="note" rows="2" maxlength="1000" placeholder={defaultMode.notePh}></textarea>
           <label class="sr" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
           <p id="formError" role="alert" hidden><span></span> <a href="mailto:found@kalebcole.com" hidden>Email Kaleb directly.</a></p>
           <button class="send" type="submit">Send to Kaleb</button>
@@ -67,6 +70,7 @@ const icons = {
       <section id="sent" hidden><div class="check" aria-hidden="true">✓</div><h2 tabindex="-1">Sent, thank you!</h2><p></p><dl></dl><small>Kaleb got your note.</small></section>
     </div>
     <footer><strong>I'll cover coffee or shipping.</strong><br />Prefer email? <a href="mailto:found@kalebcole.com">found@kalebcole.com</a></footer>
+    <p class="scan-info"><small>Opening this tag can notify Kaleb of your approximate city or region. It does not request GPS.</small></p>
   </main>
   <canvas id="confetti" aria-hidden="true"></canvas>
   <script>import '../../scripts/found.mjs';</script>
