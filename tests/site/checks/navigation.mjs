@@ -20,6 +20,7 @@ export function hasCanonicalResumeLinkInPrimaryNavigation(html) {
 // Primary navigation: the résumé link, aria-current on the current page, and the compact menu.
 export const check = collect('navigation', async ({ routes, homepage }) => {
   for (const [route, path] of routes) {
+    if (route.startsWith('/f/')) continue;
     const html = text(path);
     assert.ok(
       hasCanonicalResumeLinkInPrimaryNavigation(html),

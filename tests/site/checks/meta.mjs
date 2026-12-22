@@ -11,11 +11,11 @@ export const check = collect('meta', async ({ routes, homepage, homepageImageUrl
     const canonical = attribute(html.match(/<link\b[^>]*rel="canonical"[^>]*>/i)?.[0] ?? '', 'href');
     const ogUrl = attribute(html.match(/<meta\b[^>]*property="og:url"[^>]*>/i)?.[0] ?? '', 'content');
     const twitterUrl = metaContent(html, 'name', 'twitter:url');
-    if (route === '/404') {
-      assert.equal(metaContent(html, 'name', 'robots'), 'noindex', '/404 must ask search engines not to index it');
-      assert.equal(canonical, undefined, '/404 must not declare a canonical URL');
-      assert.equal(ogUrl, undefined, '/404 must not declare an Open Graph URL');
-      assert.equal(twitterUrl, undefined, '/404 must not declare a Twitter URL');
+    if (route === '/404' || route.startsWith('/f/')) {
+      assert.equal(metaContent(html, 'name', 'robots'), route === '/404' ? 'noindex' : 'noindex, nofollow', `${route} indexing policy`);
+      assert.equal(canonical, undefined, `${route} must not declare a canonical URL`);
+      assert.equal(ogUrl, undefined, `${route} must not declare an Open Graph URL`);
+      assert.equal(twitterUrl, undefined, `${route} must not declare a Twitter URL`);
     } else {
       assert.equal(metaContent(html, 'name', 'robots'), undefined, `${route} must stay indexable`);
       assert.ok(canonical?.startsWith(`${site}/`), `${route} canonical must be absolute`);

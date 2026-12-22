@@ -170,6 +170,40 @@ export function mediaFailures(measurement, { route, width, mode }) {
   return failures;
 }
 
+test('finder can choose a spot, recover from delivery failure, and confirm a handoff', async () => {
+  await withBrowser(async (cdp, origin) => {
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      window.locationRequests = 0;
+      navigator.geolocation.getCurrentPosition = success => {
+        window.locationRequests++;
+        success({ coords: {latitude: 1.23456, longitude: 2.34567} });
+      };
+      window.fetch = async (path, options) => {
+        if (path.includes('?q=')) return Response.json({results:[{name:'Cafe',address:'Town',kind:'cafe'}]});
+        if (path.includes('?lat=')) return Response.json({label:null});
+        if (path !== '/api/found') throw Error('Unexpected request');
+        window.submitted = JSON.parse(options.body);
+        return Response.json({ok:!!window.accept}, {status:window.accept ? 200 : 502});
+      };` });
+    await open(cdp, origin, '/f/01/');
+    assert.equal(await evaluate(cdp, 'window.locationRequests'), 0);
+    await evaluate(cdp, `document.querySelector('[aria-checked=true]').dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown'}));
+      document.querySelector('#locBtn').click();`);
+    await eventually(async () => assert.equal(await evaluate(cdp, 'document.querySelector("#spot").value'), '1.235, 2.346'));
+    await evaluate(cdp, `const spotField = document.querySelector('#spot'); spotField.value='caf'; spotField.dispatchEvent(new Event('input'))`);
+    await eventually(async () => assert.equal(await evaluate(cdp, 'spotField.getAttribute("aria-expanded")'), 'true'));
+    await evaluate(cdp, `for (const key of ['ArrowDown','Enter']) spotField.dispatchEvent(new KeyboardEvent('keydown', {key}));
+      document.querySelector('#contact').value='friend@example.org'; document.querySelector('#note').value='<desk>';
+      document.querySelector('#finder').requestSubmit();`);
+    await eventually(async () => assert.equal(await evaluate(cdp, 'document.querySelector("#formError a").hidden'), false));
+    assert.equal(await evaluate(cdp, 'document.querySelector("#sent").hidden'), true);
+    await evaluate(cdp, 'window.accept=true; document.querySelector("#finder").requestSubmit()');
+    await eventually(async () => assert.equal(await evaluate(cdp, 'document.activeElement.textContent'), 'Sent, thank you!'));
+    assert.deepEqual(await evaluate(cdp, 'window.submitted'), { itemId:'01', mode:'nearby', spot:'Cafe, Town', contact:'friend@example.org', note:'<desk>', website:'' });
+    assert.equal(await evaluate(cdp, 'document.querySelector("#sent dd:last-child").textContent'), '<desk>');
+  });
+});
+
 test('media failure reporting catches off-center, oversized, and escaping media', () => {
   const column = { left: 200, right: 880, width: 680 };
   const base = { rootFontSize: 16, column, viewport: 1280, scrollWidth: 1280 };

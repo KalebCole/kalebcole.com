@@ -1,6 +1,10 @@
 {
   "headers": [
     {
+      "source": "/f/:path*",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
       "source": "/b149467ffdf96a32d383a2fe6d4ef012.txt",
       "headers": [
         {
