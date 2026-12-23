@@ -52,7 +52,6 @@ const icons = {
             </button>)}
           </div>
           <h2><span class="step">2</span> <span id="step2">{defaultMode.step2}</span></h2>
-          <p id="mailShippingNote" hidden><strong>I'll cover shipping.</strong></p>
           <label for="spot" id="spotLabel">{defaultMode.spotLabel}</label>
           <div class="lookup"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d={icons.nearby}/></svg>
             <input id="spot" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="places" maxlength="250" autocomplete="off" placeholder={defaultMode.spotPh} />
@@ -72,6 +71,7 @@ const icons = {
               <div class="pin-controls"><button type="button" id="adjustPin" aria-pressed="false">Adjust pin</button><button type="button" id="changePin">Change</button><span id="pinZoom" hidden><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">-</button></span></div>
             </div>
           </div>
+          <p id="mailShippingNote" hidden><strong>I'll cover shipping.</strong></p>
           <label for="contact" id="contactLabel">{defaultMode.contactLabel}</label><small id="contactOpt">{defaultMode.contactOpt}</small>
           <input id="contact" maxlength="250" aria-describedby="contactOpt" placeholder={defaultMode.contactPh} />
           <label for="note">Note <small>(optional)</small></label><textarea id="note" rows="2" maxlength="1000" placeholder={defaultMode.notePh}></textarea>

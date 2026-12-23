@@ -270,7 +270,7 @@ test('place search warms on lookup focus, keeps prefix matches and reuses cached
 
 test('finder shows the shipping note only for mail and keeps the map corner credit', async () => {
   await withBrowser(async (cdp, origin) => {
-    for (const route of ['/f/01/', '/f/02/']) {
+    for (const route of ['/f/01/', '/f/02/', '/f/03/']) {
       await open(cdp, origin, route);
       const checkMode = async (mode) => {
         assert.deepEqual(await evaluate(cdp, `[
@@ -283,10 +283,12 @@ test('finder shows the shipping note only for mail and keeps the map corner cred
       assert.equal(await evaluate(cdp, `document.querySelector('footer').textContent`), 'Prefer email? found@kalebcole.com', route);
       assert.doesNotMatch(await evaluate(cdp, `document.querySelector('#locationTools').textContent`), /Used once to fill the spot|Place lookup: Photon/, route);
       assert.equal(await evaluate(cdp, `document.querySelector('.pin-frame .map-credit').textContent`), '© OpenStreetMap contributors', route);
-      for (const mode of ['nearby', 'mail']) {
+      for (const mode of ['mail', 'nearby', 'mail']) {
         await evaluate(cdp, `document.querySelector('[data-mode="${mode}"]').click()`);
         await checkMode(mode);
       }
+      assert.ok(await evaluate(cdp, `document.querySelector('#mailShippingNote + #contactLabel') !== null`), route);
+      assert.equal(await evaluate(cdp, `document.querySelector('#spot').getClientRects().length > 0`), route !== '/f/01/', route);
       await evaluate(cdp, `document.querySelector('[data-mode="mail"]').dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowRight'}))`);
       await checkMode('lost');
     }
