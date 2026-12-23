@@ -26,6 +26,7 @@ function select(radio) {
     button.tabIndex = button === radio ? 0 : -1;
   }
   for (const key of ['step2', 'spotLabel', 'contactLabel', 'contactOpt']) byId(key).textContent = config[key];
+  byId('mailShippingNote').hidden = mode !== 'mail';
   spot.placeholder = config.spotPh;
   contact.placeholder = config.contactPh;
   contact.type = mode === 'mail' && form.dataset.mailMode === 'battery' ? 'email' : 'text';
