@@ -79,6 +79,22 @@
       }
     ]
   },
+  "patrick-john-collison-openrouter-stripe": {
+    "source": "https://image-cdn-ak.spotifycdn.com/image/ab6772ab000015be373a31dd4e039ad117ad3ae9",
+    "fingerprint": "2c935c7fea",
+    "candidates": [
+      {
+        "src": "/recommends/thumbs/patrick-john-collison-openrouter-stripe-2c935c7fea-320.webp",
+        "width": 320,
+        "height": 180
+      },
+      {
+        "src": "/recommends/thumbs/patrick-john-collison-openrouter-stripe-2c935c7fea-640.webp",
+        "width": 640,
+        "height": 360
+      }
+    ]
+  },
   "state-of-agentic-coding-8": {
     "source": "https://i.scdn.co/image/ab6765630000ba8afa20406ed11a7beb9252b6c8",
     "fingerprint": "3cd4c09db9",
