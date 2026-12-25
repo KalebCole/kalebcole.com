@@ -21,6 +21,7 @@ small,footer { color:var(--muted); }
 .hi { display:block; } .greet b { color:var(--blue); }
 fieldset { margin:0; border:0; min-width:0; padding:0; }
 h2 { font-size:17px; line-height:1.25; margin:24px 0 12px; }
+#mailShippingNote { margin:16px 0 0; color:var(--ink); font-size:14px; }
 .step { flex:0 0 25px; height:25px; background:var(--ink); color:white; font-size:14px; }
 button,input,textarea { font:inherit; color:inherit; } button { cursor:pointer; }
 .picks { display:grid; gap:7px; } .pick { width:100%; text-align:left; border:1.5px solid #737b89; border-radius:11px; background:white; padding:9px 11px; transition:transform .12s ease, box-shadow .12s ease, background .12s ease; touch-action:manipulation; }
@@ -53,7 +54,7 @@ input,textarea { display:block; width:100%; padding:10px; margin-top:4px; backgr
 :disabled { cursor:wait; } #formError { color:#942721; } #sent { margin-top:22px; border-top:1px solid var(--line); padding-top:20px; } #sent h2 { justify-content:center; }
 .check { position:relative; isolation:isolate; background:var(--blue); color:white; width:50px; height:50px; font-size:30px; } .check::after { content:''; position:absolute; z-index:-1; inset:0; border-radius:50%; background:var(--blue); }
 dl { text-align:left; background:var(--bg); padding:14px; border-radius:10px; } dt { font-weight:bold; } dd { margin:0 0 6px; white-space:pre-wrap; overflow-wrap:anywhere; }
-footer { margin-top:24px; font-size:14px; } footer strong { color:var(--ink); }
+footer { margin-top:24px; font-size:14px; }
 .sr,.skip-link:not(:focus) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } :focus-visible { outline:3px solid var(--blue); outline-offset:3px; }
 [hidden] { display:none !important; } #confetti { position:fixed; inset:0; z-index:20; width:100%; height:100%; pointer-events:none; }
 @media (hover:hover) { .pick:hover,#places li:hover { background:var(--blue-soft); } .send:hover { background:#2349bb; } }
