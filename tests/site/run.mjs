@@ -6,6 +6,7 @@ import { dist } from './checks/helpers.mjs';
 
 const MODULES = [
   'punctuation',
+  'site-origin',
   'routes',
   'llms-txt',
   'crawlers',
