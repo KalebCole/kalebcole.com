@@ -272,6 +272,8 @@ test('finder shows the shipping note only for mail and keeps the map corner cred
   await withBrowser(async (cdp, origin) => {
     for (const route of ['/f/01/', '/f/02/', '/f/03/']) {
       await open(cdp, origin, route);
+      assert.equal(await evaluate(cdp, `document.querySelectorAll('.topbar, a[href="/"]').length`), 0, `${route} must not link back to the main site`);
+      assert.equal(await evaluate(cdp, `document.querySelector('a.skip-link[href="#main-content"]')?.textContent`), 'Skip to content', route);
       const checkMode = async (mode) => {
         assert.deepEqual(await evaluate(cdp, `[
           document.querySelector('[role=radio][aria-checked=true]').dataset.mode,
@@ -342,7 +344,7 @@ test('mobile found page animates and paints retina confetti only with motion ena
           const pixels = canvas.getContext('2d').getImageData((rect.left - 35)*2, (rect.top - 35)*2, 320, 320).data;
           return pixels.some((value, index) => index % 4 === 3 && value > 0);
         })()`), true));
-        await eventually(async () => assert.deepEqual(await evaluate(cdp, 'window.entrances'), { fadeDown:'topbar', pop:'card', photoPop:'photo-wrap', rise:'pick', wave:'wave' }));
+        await eventually(async () => assert.deepEqual(await evaluate(cdp, 'window.entrances'), { pop:'card', photoPop:'photo-wrap', rise:'pick', wave:'wave' }));
         assert.equal(await evaluate(cdp, 'document.documentElement.scrollWidth'), 390);
       }
     }
