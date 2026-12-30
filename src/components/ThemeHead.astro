@@ -5,10 +5,12 @@
     const root = document.documentElement;
     const preference = matchMedia('(prefers-color-scheme: dark)');
     const colors = document.querySelectorAll('meta[name="theme-color"]');
+    try {
+      const saved = localStorage.getItem('theme-mode');
+      if (saved === 'dark' || saved === 'light') root.dataset.explicitMode = saved;
+    } catch {}
     function followPreference() {
-      let saved;
-      try { saved = localStorage.getItem('theme-mode'); } catch {}
-      root.dataset.mode = saved === 'dark' || saved === 'light' ? saved : preference.matches ? 'dark' : 'light';
+      root.dataset.mode = root.dataset.explicitMode ?? (preference.matches ? 'dark' : 'light');
     }
     function syncChrome() {
       colors[0].media = root.dataset.mode === 'light' ? 'all' : 'not all';

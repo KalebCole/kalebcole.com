@@ -151,6 +151,29 @@ test('theme control announces its next action after a system preference change',
   });
 });
 
+test('explicit theme survives system changes for this page when storage is blocked', async () => {
+  await withBrowser(async (cdp, origin) => {
+    const prefer = value => cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }] });
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      for (const method of ['getItem', 'setItem']) Storage.prototype[method] = () => { throw new DOMException('Blocked', 'SecurityError'); };
+      window.systemChanges = [];
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => systemChanges.push(event.matches));` });
+    await prefer('dark');
+    await open(cdp, origin, '/privacy/');
+    const mode = 'document.documentElement.dataset.mode';
+    assert.equal(await evaluate(cdp, mode), 'dark');
+    await evaluate(cdp, `document.querySelector('[data-theme-toggle]').click()`);
+    assert.equal(await evaluate(cdp, mode), 'light');
+    await prefer('light');
+    await eventually(async () => assert.deepEqual(await evaluate(cdp, 'systemChanges'), [false]));
+    await prefer('dark');
+    await eventually(async () => assert.deepEqual(await evaluate(cdp, 'systemChanges'), [false, true]));
+    assert.equal(await evaluate(cdp, mode), 'light');
+    await open(cdp, origin, '/privacy/');
+    assert.equal(await evaluate(cdp, mode), 'dark');
+  });
+});
+
 function measurePlaceSelection() {
   const selected = document.querySelector('#places li[aria-selected=true]');
   const other = document.querySelector('#places li[aria-selected=false]');
