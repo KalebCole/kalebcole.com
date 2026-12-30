@@ -27,6 +27,7 @@ import {
   sourceFingerprint,
   thumbnailPath,
 } from '../src/lib/recommend-thumbnails.mjs';
+import { PRODUCTION_ORIGIN } from '../src/lib/site-origin.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const contentDirectory = join(root, 'src', 'content', 'recommends');
@@ -92,7 +93,7 @@ async function download(url) {
       const response = await fetch(url, {
         redirect: 'follow',
         signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
-        headers: { 'user-agent': 'kalebcole.com recommend thumbnails (+https://kalebcole.com/recommends/)' },
+        headers: { 'user-agent': `kalebcole.com recommend thumbnails (+${PRODUCTION_ORIGIN}/recommends/)` },
       });
       if (!response.ok) {
         const error = new Error(`HTTP ${response.status}`);
