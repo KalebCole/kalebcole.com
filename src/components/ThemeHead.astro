@@ -1,0 +1,22 @@
+<meta name="theme-color" content="#f5f7f9" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#060e23" media="(prefers-color-scheme: dark)" />
+<script is:inline>
+  (() => {
+    const root = document.documentElement;
+    const preference = matchMedia('(prefers-color-scheme: dark)');
+    const colors = document.querySelectorAll('meta[name="theme-color"]');
+    function followPreference() {
+      let saved;
+      try { saved = localStorage.getItem('theme-mode'); } catch {}
+      root.dataset.mode = saved === 'dark' || saved === 'light' ? saved : preference.matches ? 'dark' : 'light';
+    }
+    function syncChrome() {
+      colors[0].media = root.dataset.mode === 'light' ? 'all' : 'not all';
+      colors[1].media = root.dataset.mode === 'dark' ? 'all' : 'not all';
+    }
+    followPreference();
+    syncChrome();
+    new MutationObserver(syncChrome).observe(root, { attributes: true, attributeFilter: ['data-mode'] });
+    preference.addEventListener('change', followPreference);
+  })();
+</script>

@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import ThemeHead from '../components/ThemeHead.astro';
 import SiteNav from '../components/SiteNav.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { resolveSocialImageOrigin } from '../lib/site-origin.mjs';
@@ -47,8 +48,7 @@ const socialImage = image ? new URL(image, resolveSocialImageOrigin(process.env)
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#f7f8fa" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111625" media="(prefers-color-scheme: dark)" />
+    <ThemeHead />
     {noindex && <meta name="robots" content="noindex" />}
     {!noindex && <link rel="canonical" href={canonical} />}
     <meta property="og:title" content={title} />
@@ -81,19 +81,6 @@ const socialImage = image ? new URL(image, resolveSocialImageOrigin(process.env)
     <title>{title}</title>
     {personSchema && <script type="application/ld+json" set:html={serializeJsonLd(PERSON_SCHEMA)} />}
     {jsonLd && <script type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />}
-
-    <script is:inline>
-      (function () {
-        var systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        try {
-          var saved = localStorage.getItem('theme-mode');
-          var mode = saved === 'dark' || saved === 'light' ? saved : (systemDark ? 'dark' : 'light');
-          document.documentElement.setAttribute('data-mode', mode);
-        } catch (e) {
-          document.documentElement.setAttribute('data-mode', systemDark ? 'dark' : 'light');
-        }
-      })();
-    </script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>

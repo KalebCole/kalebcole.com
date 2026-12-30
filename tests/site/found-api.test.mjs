@@ -39,7 +39,7 @@ test('hidden item pages escape active lost notices and omit inactive notices ent
   context.after(() => rmSync(workspace, { recursive: true, force: true }));
   const source = join(workspace, 'src');
   for (const dir of ['pages/f', 'data', 'lib']) mkdirSync(join(source, dir), { recursive: true });
-  for (const path of ['pages/f/[id].astro', 'lib/found.mjs', 'styles', 'scripts']) cpSync(join(root, 'src', path), join(source, path), { recursive: true });
+  for (const path of ['pages/f/[id].astro', 'components/ThemeHead.astro', 'lib/found.mjs', 'styles', 'scripts']) cpSync(join(root, 'src', path), join(source, path), { recursive: true });
   symlinkSync(join(root, 'node_modules'), join(workspace, 'node_modules'), 'dir');
   const entry = { label: 'hidden fixture', showItemName: false, lostNote: '<b>fixture notice</b>', active: true };
   writeFileSync(join(source, 'data/found-items.json'), JSON.stringify({ '04': { ...entry, id: '04', lost: true }, '05': { ...entry, id: '05' } }));

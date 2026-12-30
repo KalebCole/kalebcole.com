@@ -29,6 +29,7 @@ const MODULES = [
   'privacy',
   'output',
   'theme-toggle',
+  'route-theme',
 ];
 
 if (!existsSync(dist)) {

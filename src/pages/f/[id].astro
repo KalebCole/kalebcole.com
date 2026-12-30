@@ -1,4 +1,5 @@
 ---
+import ThemeHead from '../../components/ThemeHead.astro';
 import items from '../../data/found-items.json';
 import { publicItem, returnModes } from '../../lib/found.mjs';
 import '../../styles/found.css';
@@ -24,7 +25,7 @@ const icons = {
   <title>{title}</title><meta name="description" content={description} /><meta name="robots" content="noindex, nofollow" />
   <meta property="og:title" content={title} /><meta property="og:description" content={description} /><meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary" /><meta name="twitter:title" content={title} /><meta name="twitter:description" content={description} />
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6f8" /><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111318" />
+  <ThemeHead />
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" /><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" /><link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -36,7 +37,7 @@ const icons = {
     <div class="card">
       <header class="hero">
         <div class="photo-wrap"><img class="photo" src="/me-300.webp" srcset="/me-300.webp 300w, /me-600.webp 600w" sizes="92px" width="92" height="92" alt="Kaleb Cole" />
-          <span class="wave" aria-hidden="true"><svg viewBox="0 0 32 32" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="#fff" d="m11 18-4-7q-1-3 1-3 1-1 3 2l3 5-4-9q-1-3 1-3 2 0 3 3l3 7-2-8q0-3 2-2 1 0 2 3l2 7-1-5q0-3 2-2 1 0 2 3l2 9q2 8-5 11-5 2-10-3l-6-6q-2-3 0-4 1-1 3 1l4 3Z"/><path d="M3 6 2 3m25 3 2 3m-1 2 2 3"/></svg></span>
+          <span class="wave" aria-hidden="true"><svg viewBox="0 0 32 32" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="var(--ground)" d="m11 18-4-7q-1-3 1-3 1-1 3 2l3 5-4-9q-1-3 1-3 2 0 3 3l3 7-2-8q0-3 2-2 1 0 2 3l2 7-1-5q0-3 2-2 1 0 2 3l2 9q2 8-5 11-5 2-10-3l-6-6q-2-3 0-4 1-1 3 1l4 3Z"/><path d="M3 6 2 3m25 3 2 3m-1 2 2 3"/></svg></span>
         </div>
         <h1 class="greet"><span class="hi">Hey, I'm Kaleb!</span> Thanks for finding my {item.label}. <b>You're awesome!</b> Let's get in contact!</h1>
       </header>
@@ -63,7 +64,7 @@ const icons = {
             <small id="locNote" role="status"></small>
             <div id="pinCard" hidden>
               <div class="pin-frame">
-                <div id="pinView" role="group" aria-label="Location map"><div class="tiles" aria-hidden="true"></div><svg class="marker" aria-hidden="true" viewBox="0 0 24 32" width="24" height="32"><path d="M12 31S1 17 1 12a11 11 0 0 1 22 0c0 5-11 19-11 19Z" fill="var(--coral)" stroke="var(--ink)" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="white"/></svg></div>
+                <div id="pinView" role="group" aria-label="Location map"><div class="tiles" aria-hidden="true"></div><svg class="marker" aria-hidden="true" viewBox="0 0 24 32" width="24" height="32"><path d="M12 31S1 17 1 12a11 11 0 0 1 22 0c0 5-11 19-11 19Z" fill="var(--coral)" stroke="var(--ink)" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="var(--ground)"/></svg></div>
                 <a class="map-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
               </div>
               <small>Your note will include this pin: <span id="pinCoords"></span>.</small>

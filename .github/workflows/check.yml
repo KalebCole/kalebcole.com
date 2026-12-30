@@ -56,7 +56,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run test:site
+      - run: CHROME_BIN="$(command -v google-chrome)" npm run test:site
 
   e2e:
     name: e2e

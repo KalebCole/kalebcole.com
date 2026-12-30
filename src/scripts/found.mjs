@@ -103,7 +103,8 @@ function burst(scale = 1) {
   resize();
   window.addEventListener('resize', resize);
   const origin = document.querySelector(sent.hidden ? '.photo-wrap' : '.check').getBoundingClientRect();
-  const colors = ['#eb4b44', '#2d5be3', '#f6c343'];
+  const theme = getComputedStyle(canvas);
+  const colors = ['--coral', '--blue', '--ink'].map(token => theme.getPropertyValue(token).trim());
   const flecks = Array.from({ length: 34 }, (_, index) => {
     const angle = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.5;
     const speed = (3.2 + Math.random() * 4.2) * scale;
