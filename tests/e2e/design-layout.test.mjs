@@ -170,6 +170,64 @@ export function mediaFailures(measurement, { route, width, mode }) {
   return failures;
 }
 
+function measurePlaceSelection() {
+  const selected = document.querySelector('#places li[aria-selected=true]');
+  const other = document.querySelector('#places li[aria-selected=false]');
+  const active = getComputedStyle(selected), inactive = getComputedStyle(other);
+  const pixel = document.createElement('canvas').getContext('2d');
+  function backgroundLayers(element) {
+    return element ? [...backgroundLayers(element.parentElement), getComputedStyle(element).backgroundColor] : [];
+  }
+  function luminance(layers) {
+    pixel.fillStyle = 'white';
+    pixel.fillRect(0, 0, 1, 1);
+    for (const color of layers) {
+      pixel.fillStyle = color;
+      pixel.fillRect(0, 0, 1, 1);
+    }
+    const [red, green, blue] = Array.from(pixel.getImageData(0, 0, 1, 1).data, byte => {
+      const channel = byte / 255;
+      return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+    });
+    return .2126 * red + .7152 * green + .0722 * blue;
+  }
+  const contrast = (left, right) => (Math.max(left, right) + .05) / (Math.min(left, right) + .05);
+  const fills = [backgroundLayers(selected), backgroundLayers(other)];
+  function boundaryContrast(edge) {
+    const style = `${edge}Style`, width = `${edge}Width`;
+    if (['none', 'hidden'].includes(active[style]) || parseFloat(active[width]) <= 0 ||
+        (active[style] === inactive[style] && active[width] === inactive[width])) return 0;
+    return Math.min(...fills.map(fill => contrast(luminance([...fill, active[`${edge}Color`]]), luminance(fill))));
+  }
+  return {
+    fill: contrast(...fills.map(luminance)),
+    outline: boundaryContrast('outline'),
+    border: Math.min(...['Top', 'Right', 'Bottom', 'Left'].map(side => boundaryContrast(`border${side}`))),
+  };
+}
+
+test('finder keyboard place selection has a contrasting boundary', async (context) => {
+  await withBrowser(async (cdp, origin) => {
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      window.fetch = async () => Response.json({results:[{name:'Park'}, {name:'Square'}]});` });
+    for (const mode of ['light', 'dark', 'forced-colors']) {
+      await context.test(mode, async () => {
+        await cdp.send('Emulation.setEmulatedMedia', { features: [mode === 'forced-colors'
+          ? { name: 'forced-colors', value: 'active' } : { name: 'prefers-color-scheme', value: mode }] });
+        await open(cdp, origin, '/f/01/');
+        await evaluate(cdp, `document.querySelector('#spot').focus()`);
+        await cdp.send('Input.insertText', { text: 'pa' });
+        await eventually(async () => assert.equal(await evaluate(cdp, `document.querySelectorAll('#places:not([hidden]) li').length`), 2));
+        await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown' });
+        await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown' });
+        const { outline, border, fill } = await evaluate(cdp, `(${measurePlaceSelection})()`);
+        assert.ok(Math.max(outline, border) >= 3,
+          `/f/01/ ${mode}: selected place needs a distinct 3:1 boundary (outline ${outline.toFixed(2)}, border ${border.toFixed(2)}, background ${fill.toFixed(2)})`);
+      });
+    }
+  });
+});
+
 test('finder can choose a spot, recover from delivery failure, and confirm a handoff', async () => {
   await withBrowser(async (cdp, origin) => {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width:390, height:844, deviceScaleFactor:2, mobile:true });
