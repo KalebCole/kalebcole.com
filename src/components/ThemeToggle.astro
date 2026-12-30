@@ -30,6 +30,7 @@
       btn.setAttribute('title', nextLabel);
     }
     sync();
+    new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
 
     btn.addEventListener('click', function () {
       var current = document.documentElement.getAttribute('data-mode') || 'light';
@@ -38,7 +39,6 @@
       try { localStorage.setItem('theme-mode', next); } catch (e) {
         // The mode still applies for this page view when storage is unavailable.
       }
-      sync();
     });
   })();
 </script>
