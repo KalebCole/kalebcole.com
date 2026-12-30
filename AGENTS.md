@@ -29,7 +29,7 @@ npm ci
 npm run dev
 GITHUB_TOKEN="" npm run build
 npm test
-GITHUB_TOKEN="" npm run test:site
+CHROME_BIN=/path/to/chrome GITHUB_TOKEN="" npm run test:site
 CHROME_BIN=/path/to/chrome GITHUB_TOKEN="" npm run test:e2e
 CHROME_BIN=/path/to/chrome GITHUB_TOKEN="" npm run check
 npm run portrait

@@ -1,3 +1,5 @@
+@import "./theme.css";
+
 @font-face {
   font-family: "Bricolage Grotesque";
   src: url("/fonts/bricolage-grotesque-latin.woff2") format("woff2");
@@ -65,57 +67,12 @@
 }
 
 :root {
-  --ground: oklch(0.975 0.004 260);
-  --ink: oklch(0.18 0.01 270);
-  --blue: oklch(0.49 0.21 267);
-  --coral: oklch(0.64 0.21 28);
-  --muted: oklch(0.42 0.02 260);
-  --mount: oklch(1 0 0);
-  --mount-ink: oklch(0.18 0.01 270);
-  --mount-blue: oklch(0.49 0.21 267);
-  --rule: color-mix(in oklch, var(--ink) 18%, var(--ground));
-  --soft-blue: color-mix(in oklch, var(--blue) 8%, var(--ground));
-  --visited: oklch(0.39 0.13 296);
-  --code-ground: oklch(0.2 0.025 265);
-  --code-ink: oklch(0.94 0.01 260);
   --font-primary: "Bricolage Grotesque", system-ui, sans-serif;
   --font-note: "Recursive", system-ui, sans-serif;
   --font-meta: "Azeret Mono", "Azeret Mono Fallback Consolas", "Azeret Mono Fallback Menlo", "Azeret Mono Fallback Courier", ui-monospace, monospace;
   --shell: min(1280px, calc(100% - clamp(2rem, 6vw, 6rem)));
   --measure: 68ch;
   --ease-settle: cubic-bezier(.16, 1, .3, 1);
-}
-
-html[data-mode="light"] {
-  color-scheme: light;
-}
-
-html[data-mode="dark"] {
-  color-scheme: dark;
-  --ground: oklch(0.17 0.045 265);
-  --ink: oklch(0.94 0.015 260);
-  --blue: oklch(0.72 0.17 267);
-  --coral: oklch(0.70 0.19 28);
-  --muted: oklch(0.73 0.035 260);
-  --mount: oklch(0.965 0.008 260);
-  --rule: color-mix(in oklch, var(--ink) 22%, var(--ground));
-  --soft-blue: color-mix(in oklch, var(--blue) 11%, var(--ground));
-  --visited: oklch(0.78 0.11 310);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-mode]) {
-    color-scheme: dark;
-    --ground: oklch(0.17 0.045 265);
-    --ink: oklch(0.94 0.015 260);
-    --blue: oklch(0.72 0.17 267);
-    --coral: oklch(0.70 0.19 28);
-    --muted: oklch(0.73 0.035 260);
-    --mount: oklch(0.965 0.008 260);
-    --rule: color-mix(in oklch, var(--ink) 22%, var(--ground));
-    --soft-blue: color-mix(in oklch, var(--blue) 11%, var(--ground));
-    --visited: oklch(0.78 0.11 310);
-  }
 }
 
 * {
